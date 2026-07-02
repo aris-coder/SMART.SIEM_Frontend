@@ -1,5 +1,19 @@
 import { http } from '#/lib/axios'
 
+export interface ReportPayload {
+  start_date: string
+  end_date: string
+  format: 'pdf' | 'excel'
+  incident_ids?: string[]
+}
+
+export async function generateReport(payload: ReportPayload): Promise<Blob> {
+  const { data } = await http.post('/api/v1/reports/generate', payload, {
+    responseType: 'blob',
+  })
+  return data
+}
+
 export type IncidentSeverity = 'INFO' | 'WARNING' | 'HIGH' | 'CRITICAL'
 export type IncidentStatus =
   | 'OPEN'

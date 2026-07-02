@@ -8,6 +8,7 @@ import {
   Users,
   LayoutDashboard,
   Settings,
+  FileText,
 } from 'lucide-react'
 import {
   Tooltip,
@@ -36,6 +37,12 @@ const navItems: NavItem[] = [
     to: '/logs',
     icon: <Search className="size-5 shrink-0" />,
     roles: ['READER', 'ANALYST', 'ADMIN'],
+  },
+  {
+    label: 'Reports',
+    to: '/reports',
+    icon: <FileText className="size-5 shrink-0" />,
+    roles: ['ANALYST', 'ADMIN'],
   },
   {
     label: 'Incidents',

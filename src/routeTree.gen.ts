@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as RulesRouteImport } from './routes/rules'
+import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as LogsRouteImport } from './routes/logs'
 import { Route as IncidentsRouteImport } from './routes/incidents'
 import { Route as IndexRouteImport } from './routes/index'
@@ -25,6 +26,11 @@ const SettingsRoute = SettingsRouteImport.update({
 const RulesRoute = RulesRouteImport.update({
   id: '/rules',
   path: '/rules',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReportsRoute = ReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LogsRoute = LogsRouteImport.update({
@@ -57,6 +63,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/incidents': typeof IncidentsRoute
   '/logs': typeof LogsRoute
+  '/reports': typeof ReportsRoute
   '/rules': typeof RulesRoute
   '/settings': typeof SettingsRoute
   '/admin/users': typeof AdminUsersRoute
@@ -66,6 +73,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/incidents': typeof IncidentsRoute
   '/logs': typeof LogsRoute
+  '/reports': typeof ReportsRoute
   '/rules': typeof RulesRoute
   '/settings': typeof SettingsRoute
   '/admin/users': typeof AdminUsersRoute
@@ -76,6 +84,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/incidents': typeof IncidentsRoute
   '/logs': typeof LogsRoute
+  '/reports': typeof ReportsRoute
   '/rules': typeof RulesRoute
   '/settings': typeof SettingsRoute
   '/admin/users': typeof AdminUsersRoute
@@ -87,6 +96,7 @@ export interface FileRouteTypes {
     | '/'
     | '/incidents'
     | '/logs'
+    | '/reports'
     | '/rules'
     | '/settings'
     | '/admin/users'
@@ -96,6 +106,7 @@ export interface FileRouteTypes {
     | '/'
     | '/incidents'
     | '/logs'
+    | '/reports'
     | '/rules'
     | '/settings'
     | '/admin/users'
@@ -105,6 +116,7 @@ export interface FileRouteTypes {
     | '/'
     | '/incidents'
     | '/logs'
+    | '/reports'
     | '/rules'
     | '/settings'
     | '/admin/users'
@@ -115,6 +127,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   IncidentsRoute: typeof IncidentsRoute
   LogsRoute: typeof LogsRoute
+  ReportsRoute: typeof ReportsRoute
   RulesRoute: typeof RulesRoute
   SettingsRoute: typeof SettingsRoute
   AdminUsersRoute: typeof AdminUsersRoute
@@ -135,6 +148,13 @@ declare module '@tanstack/react-router' {
       path: '/rules'
       fullPath: '/rules'
       preLoaderRoute: typeof RulesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reports': {
+      id: '/reports'
+      path: '/reports'
+      fullPath: '/reports'
+      preLoaderRoute: typeof ReportsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/logs': {
@@ -179,6 +199,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   IncidentsRoute: IncidentsRoute,
   LogsRoute: LogsRoute,
+  ReportsRoute: ReportsRoute,
   RulesRoute: RulesRoute,
   SettingsRoute: SettingsRoute,
   AdminUsersRoute: AdminUsersRoute,
@@ -187,12 +208,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-  }
-}
