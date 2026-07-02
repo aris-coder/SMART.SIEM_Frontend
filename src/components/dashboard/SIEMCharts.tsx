@@ -270,133 +270,141 @@ export function EventEvolutionChart({ data }: EventEvolutionChartProps) {
         </div>
       </div>
 
-      <div className="relative flex-1 w-full mt-2 select-none">
-        <svg
-          className="w-full h-full overflow-visible"
-          viewBox={`0 0 ${width} ${height}`}
-          preserveAspectRatio="none"
-        >
-          <defs>
-            <linearGradient id="area-gradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.45" />
-              <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.0" />
-            </linearGradient>
-            <linearGradient id="line-gradient" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#60a5fa" />
-              <stop offset="50%" stopColor="#3b82f6" />
-              <stop offset="100%" stopColor="#1d4ed8" />
-            </linearGradient>
-          </defs>
+      {dataset.length === 0 ? (
+        <div className="flex-1 flex items-center justify-center">
+          <p className="text-xs text-muted-foreground">Aucune donnée</p>
+        </div>
+      ) : (
+        <>
+          <div className="relative flex-1 w-full mt-2 select-none">
+            <svg
+              className="w-full h-full overflow-visible"
+              viewBox={`0 0 ${width} ${height}`}
+              preserveAspectRatio="none"
+            >
+              <defs>
+                <linearGradient id="area-gradient" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.45" />
+                  <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.0" />
+                </linearGradient>
+                <linearGradient id="line-gradient" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stopColor="#60a5fa" />
+                  <stop offset="50%" stopColor="#3b82f6" />
+                  <stop offset="100%" stopColor="#1d4ed8" />
+                </linearGradient>
+              </defs>
 
-          {/* Grid lines */}
-          {yTicks.map((val) => {
-            const y =
-              height - paddingY - (val / maxVal) * (height - paddingY * 2)
-            return (
-              <g key={val} className="opacity-40">
-                <line
-                  x1={paddingX}
-                  y1={y}
-                  x2={width - paddingX}
-                  y2={y}
-                  className="stroke-zinc-200 dark:stroke-zinc-800"
-                  strokeDasharray="4 4"
-                />
-                <text
-                  x={paddingX - 5}
-                  y={y + 3}
-                  textAnchor="end"
-                  className="fill-zinc-400 font-mono text-[8px]"
-                >
-                  {val}
-                </text>
-              </g>
-            )
-          })}
+              {/* Grid lines */}
+              {yTicks.map((val) => {
+                const y =
+                  height - paddingY - (val / maxVal) * (height - paddingY * 2)
+                return (
+                  <g key={val} className="opacity-40">
+                    <line
+                      x1={paddingX}
+                      y1={y}
+                      x2={width - paddingX}
+                      y2={y}
+                      className="stroke-zinc-200 dark:stroke-zinc-800"
+                      strokeDasharray="4 4"
+                    />
+                    <text
+                      x={paddingX - 5}
+                      y={y + 3}
+                      textAnchor="end"
+                      className="fill-zinc-400 font-mono text-[8px]"
+                    >
+                      {val}
+                    </text>
+                  </g>
+                )
+              })}
 
-          {/* Area under the line */}
-          <path d={areaPath} fill="url(#area-gradient)" />
+              {/* Area under the line */}
+              <path d={areaPath} fill="url(#area-gradient)" />
 
-          {/* Line */}
-          <path
-            d={linePath}
-            fill="none"
-            stroke="url(#line-gradient)"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-
-          {/* Interactive vertical guide line & point hover */}
-          {hoveredIdx !== null && points[hoveredIdx] && (
-            <g>
-              <line
-                x1={points[hoveredIdx].x}
-                y1={paddingY}
-                x2={points[hoveredIdx].x}
-                y2={height - paddingY}
-                className="stroke-zinc-300 dark:stroke-zinc-700"
-                strokeWidth="1.2"
-                strokeDasharray="2 2"
+              {/* Line */}
+              <path
+                d={linePath}
+                fill="none"
+                stroke="url(#line-gradient)"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
               />
-              <circle
-                cx={points[hoveredIdx].x}
-                cy={points[hoveredIdx].y}
-                r="4.5"
-                fill="#3b82f6"
-                className="stroke-white dark:stroke-zinc-900"
-                strokeWidth="1.5"
-              />
-            </g>
-          )}
 
-          {/* Invisible interactive columns for easy hovering */}
-          {points.map((pt, idx) => {
-            const stepW = (width - paddingX * 2) / dataset.length
-            return (
-              <rect
-                key={idx}
-                x={pt.x - stepW / 2}
-                y={0}
-                width={stepW}
-                height={height}
-                fill="transparent"
-                className="cursor-pointer"
-                onMouseEnter={() => setHoveredIdx(idx)}
-                onMouseLeave={() => setHoveredIdx(null)}
-              />
-            )
-          })}
-        </svg>
+              {/* Interactive vertical guide line & point hover */}
+              {hoveredIdx !== null && points[hoveredIdx] && (
+                <g>
+                  <line
+                    x1={points[hoveredIdx].x}
+                    y1={paddingY}
+                    x2={points[hoveredIdx].x}
+                    y2={height - paddingY}
+                    className="stroke-zinc-300 dark:stroke-zinc-700"
+                    strokeWidth="1.2"
+                    strokeDasharray="2 2"
+                  />
+                  <circle
+                    cx={points[hoveredIdx].x}
+                    cy={points[hoveredIdx].y}
+                    r="4.5"
+                    fill="#3b82f6"
+                    className="stroke-white dark:stroke-zinc-900"
+                    strokeWidth="1.5"
+                  />
+                </g>
+              )}
 
-        {/* Custom HTML Tooltip */}
-        {hoveredIdx !== null && points[hoveredIdx] && (
-          <div
-            className="absolute z-10 p-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-md text-left text-[10px] pointer-events-none"
-            style={{
-              left: `${Math.min(width - 120, Math.max(10, (points[hoveredIdx].x / width) * 100))}%`,
-              bottom: '90%',
-              transform: 'translateX(-50%)',
-              transition: 'left 0.1s ease-out',
-            }}
-          >
-            <div className="font-semibold text-(--sea-ink)">
-              Hour: {points[hoveredIdx].time}
-            </div>
-            <div className="text-blue-500 font-mono font-bold mt-0.5">
-              Events: {points[hoveredIdx].count}
-            </div>
+              {/* Invisible interactive columns for easy hovering */}
+              {points.map((pt, idx) => {
+                const stepW = (width - paddingX * 2) / dataset.length
+                return (
+                  <rect
+                    key={idx}
+                    x={pt.x - stepW / 2}
+                    y={0}
+                    width={stepW}
+                    height={height}
+                    fill="transparent"
+                    className="cursor-pointer"
+                    onMouseEnter={() => setHoveredIdx(idx)}
+                    onMouseLeave={() => setHoveredIdx(null)}
+                  />
+                )
+              })}
+            </svg>
+
+            {/* Custom HTML Tooltip */}
+            {hoveredIdx !== null && points[hoveredIdx] && (
+              <div
+                className="absolute z-10 p-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-md text-left text-[10px] pointer-events-none"
+                style={{
+                  left: `${Math.min(width - 120, Math.max(10, (points[hoveredIdx].x / width) * 100))}%`,
+                  bottom: '90%',
+                  transform: 'translateX(-50%)',
+                  transition: 'left 0.1s ease-out',
+                }}
+              >
+                <div className="font-semibold text-(--sea-ink)">
+                  Hour: {points[hoveredIdx].time}
+                </div>
+                <div className="text-blue-500 font-mono font-bold mt-0.5">
+                  Events: {points[hoveredIdx].count}
+                </div>
+              </div>
+            )}
           </div>
-        )}
-      </div>
 
-      <div className="flex justify-between mt-2.5 text-[9px] font-mono text-(--sea-ink-soft) px-5">
-        <span>{dataset[0].time}</span>
-        <span>12:00</span>
-        <span>18:00</span>
-        <span>00:00</span>
-        <span>{dataset[dataset.length - 1].time}</span>
-      </div>
+          <div className="flex justify-between mt-2.5 text-[9px] font-mono text-(--sea-ink-soft) px-5">
+            <span>{dataset[0]?.time ?? ''}</span>
+            <span>12:00</span>
+            <span>18:00</span>
+            <span>00:00</span>
+            <span>{dataset[dataset.length - 1]?.time ?? ''}</span>
+          </div>
+        </>
+      )}
     </div>
   )
 }

@@ -11,13 +11,10 @@ import {
   ArrowUpDown,
   ArrowUp,
   ArrowDown,
-  ChevronLeft,
-  ChevronRight,
+  CornerDownRight,
   AlertCircle,
   Inbox,
-  CornerDownRight,
 } from 'lucide-react'
-import { Button } from '#/components/ui/button'
 import type { LogEntry } from '#/types'
 import { cn } from '#/lib/utils'
 import { SeverityBadge } from '#/components/logs/SeverityBadge'
@@ -25,7 +22,6 @@ import { SeverityBadge } from '#/components/logs/SeverityBadge'
 interface LogTableProps {
   logs: LogEntry[]
   total: number
-  page: number
   pageSize: number
   isLoading: boolean
   isError: boolean
@@ -37,7 +33,6 @@ interface LogTableProps {
     | ((
         updaterOrValue: SortingState | ((old: SortingState) => SortingState),
       ) => void)
-  onPageChange: (page: number) => void
   onSelectLog: (log: LogEntry | null) => void
   onPivotIp?: (ip: string) => void
 }
@@ -62,7 +57,6 @@ const columnHelper = createColumnHelper<LogEntry>()
 export function LogTable({
   logs,
   total,
-  page,
   pageSize,
   isLoading,
   isError,
@@ -70,12 +64,9 @@ export function LogTable({
   selectedLogId,
   sorting,
   onSortingChange,
-  onPageChange,
   onSelectLog,
   onPivotIp,
 }: LogTableProps) {
-  const totalPages = Math.max(1, Math.ceil(total / pageSize))
-
   const columns = useMemo(
     () => [
       columnHelper.accessor((row) => row.source.collected_at, {
@@ -319,7 +310,7 @@ export function LogTable({
   // Error state
   if (isError) {
     return (
-      <div className="island-shell flex flex-col items-center justify-center rounded-xl px-4 py-16">
+      <div className="flex h-full flex-col items-center justify-center rounded-xl border border-(--line) px-4 py-16 bg-white dark:bg-zinc-900">
         <AlertCircle className="mb-3 size-10 text-destructive" />
         <p className="mb-1 text-sm font-semibold text-foreground">
           Failed to load logs
@@ -352,10 +343,7 @@ export function LogTable({
         <table className="w-full">
           <thead className="sticky top-0 z-10 bg-card">
             {table.getHeaderGroups().map((headerGroup) => (
-              <tr
-                key={headerGroup.id}
-                className="border-b border-(--line)"
-              >
+              <tr key={headerGroup.id} className="border-b border-(--line)">
                 {headerGroup.headers.map((header) => (
                   <th
                     key={header.id}
@@ -394,32 +382,11 @@ export function LogTable({
         </table>
       </div>
 
-      {/* Pagination */}
+      {/* Results count */}
       <div className="flex items-center justify-between border-t border-(--line) px-4 py-3">
         <p className="text-xs text-muted-foreground">
           {total === 1 ? '1 result' : `${total.toLocaleString()} results`}
         </p>
-        <div className="flex items-center gap-1.5">
-          <Button
-            variant="outline"
-            size="icon-xs"
-            disabled={page <= 0}
-            onClick={() => onPageChange(page - 1)}
-          >
-            <ChevronLeft className="size-3.5" />
-          </Button>
-          <span className="min-w-[5rem] text-center text-xs text-muted-foreground">
-            Page {page + 1} of {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="icon-xs"
-            disabled={page >= totalPages - 1}
-            onClick={() => onPageChange(page + 1)}
-          >
-            <ChevronRight className="size-3.5" />
-          </Button>
-        </div>
       </div>
     </div>
   )
