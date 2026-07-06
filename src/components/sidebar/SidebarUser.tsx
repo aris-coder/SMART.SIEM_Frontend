@@ -39,7 +39,7 @@ export default function SidebarUser({ collapsed }: SidebarUserProps) {
           <button
             type="button"
             className={cn(
-              'flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-(--sea-ink) transition-colors hover:bg-(--link-bg-hover)',
+              'flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-(--sea-ink) transition-colors hover:bg-action-hover',
               collapsed && 'justify-center px-0',
             )}
           >

@@ -108,7 +108,7 @@ function ReportsPage() {
                   key={preset.days}
                   type="button"
                   onClick={() => applyPreset(preset.days)}
-                  className="rounded-lg border border-(--line) px-3 py-1.5 text-xs font-medium text-(--sea-ink) transition-colors hover:bg-(--link-bg-hover)"
+                  className="rounded-lg border border-(--line) px-3 py-1.5 text-xs font-medium text-(--sea-ink) transition-colors hover:bg-action-hover"
                 >
                   {preset.label}
                 </button>
@@ -152,7 +152,7 @@ function ReportsPage() {
                 className={`flex items-center gap-2 rounded-lg border px-4 py-3 text-xs font-medium transition-colors ${
                   format === 'pdf'
                     ? 'border-(--sea-ink) bg-(--sea-ink) text-white'
-                    : 'border-(--line) text-(--sea-ink) hover:bg-(--link-bg-hover)'
+                    : 'border-(--line) text-(--sea-ink) hover:bg-action-hover'
                 }`}
               >
                 <FileText className="size-4" />
@@ -164,7 +164,7 @@ function ReportsPage() {
                 className={`flex items-center gap-2 rounded-lg border px-4 py-3 text-xs font-medium transition-colors ${
                   format === 'excel'
                     ? 'border-(--sea-ink) bg-(--sea-ink) text-white'
-                    : 'border-(--line) text-(--sea-ink) hover:bg-(--link-bg-hover)'
+                    : 'border-(--line) text-(--sea-ink) hover:bg-action-hover'
                 }`}
               >
                 <FileSpreadsheet className="size-4" />
@@ -191,7 +191,7 @@ function ReportsPage() {
           >
             <Download className="size-4" />
             {isGenerating
-              ? 'Generating...'
+              ? 'Preparing report...'
               : `Generate ${format.toUpperCase()} Report`}
           </Button>
         </div>

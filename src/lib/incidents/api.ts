@@ -8,10 +8,37 @@ export interface ReportPayload {
 }
 
 export async function generateReport(payload: ReportPayload): Promise<Blob> {
-  const { data } = await http.post('/api/v1/reports/generate', payload, {
-    responseType: 'blob',
-  })
-  return data
+  // Step 1: Submit the generation request — backend returns a job ID
+  const { data: job } = await http.post<{ job_id: string; status: string }>(
+    '/api/v1/reports/generate',
+    payload,
+  )
+
+  const { job_id } = job
+
+  // Step 2: Poll status until the report is ready or failed
+  const maxAttempts = 30
+  const pollInterval = 1000
+  for (let i = 0; i < maxAttempts; i++) {
+    const { data: status } = await http.get<{ status: string }>(
+      `/api/v1/reports/status/${job_id}`,
+    )
+
+    if (status.status === 'ready') break
+    if (status.status === 'failed') {
+      throw new Error('Report generation failed on the server.')
+    }
+
+    await new Promise((r) => setTimeout(r, pollInterval))
+  }
+
+  // Step 3: Download the generated file as a blob
+  const { data: blob } = await http.get<Blob>(
+    `/api/v1/reports/download/${job_id}`,
+    { responseType: 'blob' },
+  )
+
+  return blob
 }
 
 export type IncidentSeverity = 'INFO' | 'WARNING' | 'HIGH' | 'CRITICAL'

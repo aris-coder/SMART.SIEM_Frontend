@@ -153,7 +153,7 @@ function LogsPage() {
             >
               <ChevronRight className="size-3.5 rotate-180" />
             </Button>
-            <span className="min-w-[5rem] text-center text-xs text-(--sea-ink-soft)">
+            <span className="min-w-20 text-center text-xs text-(--sea-ink-soft)">
               Page {page + 1} of {totalPages}
             </span>
             <Button

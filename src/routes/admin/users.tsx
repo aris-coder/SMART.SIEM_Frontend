@@ -310,7 +310,7 @@ function AdminUsersPage() {
                 users.map((user) => (
                   <tr
                     key={user.id}
-                    className="transition-colors hover:bg-(--link-bg-hover)"
+                    className="transition-colors hover:bg-action-hover"
                   >
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
