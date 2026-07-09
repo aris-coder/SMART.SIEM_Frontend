@@ -3,7 +3,7 @@ import { http } from '#/lib/axios'
 export interface ReportPayload {
   start_date: string
   end_date: string
-  format: 'pdf' | 'excel'
+  format: 'pdf' | 'excel' | 'csv'
   incident_ids?: string[]
 }
 
@@ -199,3 +199,16 @@ export async function getDashboardOverview(
   )
   return data
 }
+
+export async function verifyBatchIntegrity(batchId: string): Promise<import('#/types').IntegrityStatus> {
+  const { data } = await http.get<import('#/types').IntegrityStatus>(
+    `/api/v1/audit/integrity/${encodeURIComponent(batchId)}`
+  )
+  return data
+}
+
+export async function listReports(): Promise<import('#/types').ReportJob[]> {
+  const { data } = await http.get<import('#/types').ReportJob[]>('/api/v1/reports/list')
+  return data
+}
+

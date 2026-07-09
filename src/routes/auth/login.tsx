@@ -173,7 +173,7 @@ function RouteComponent() {
                 e.stopPropagation()
                 credentialsForm.handleSubmit()
               }}
-              className="space-y-5"
+              className="space-y-5 [&_label]:text-white [&_input]:!bg-white [&_input]:!text-zinc-950 [&_input]:placeholder:text-zinc-400 [&_input]:border-zinc-300"
             >
               <credentialsForm.AppField name="username">
                 {(field) => <field.TextField label="Nom d'utilisateur" />}
@@ -221,7 +221,7 @@ function RouteComponent() {
               </p>
             </div>
 
-            <form onSubmit={handleMfaSubmit} className="space-y-5">
+            <form onSubmit={handleMfaSubmit} className="space-y-5 [&_label]:text-white">
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-medium text-zinc-400">
                   Code de sécurité
@@ -234,7 +234,7 @@ function RouteComponent() {
                   onChange={(e) =>
                     setMfaCode(e.target.value.replace(/\D/g, ''))
                   }
-                  className="border-zinc-700 bg-transparent text-center font-mono text-lg tracking-widest text-white placeholder:text-zinc-600 focus-visible:border-blue-500 focus-visible:ring-blue-500/30"
+                  className="border-zinc-300 !bg-white text-center font-mono text-lg tracking-widest !text-zinc-950 placeholder:text-zinc-400 focus-visible:border-blue-500 focus-visible:ring-blue-500/30"
                   autoFocus
                 />
               </div>

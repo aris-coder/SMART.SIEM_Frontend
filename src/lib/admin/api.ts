@@ -68,3 +68,13 @@ export async function getAuditTrail(
   )
   return data
 }
+
+export async function getRetentionPolicies(): Promise<import('#/types').RetentionPolicy[]> {
+  const { data } = await http.get<import('#/types').RetentionPolicy[]>('/api/v1/admin/retention')
+  return data
+}
+
+export async function updateRetentionPolicy(payload: import('#/types').UpdateRetentionDto): Promise<void> {
+  await http.put('/api/v1/admin/retention', payload)
+}
+

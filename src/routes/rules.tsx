@@ -3,7 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { listRules, createRule, updateRule, deleteRule } from '#/lib/rules/api'
 import type { Rule, UpdateRulePayload } from '#/lib/rules/api'
-import { requireAuth } from '#/lib/auth/guards'
+import { requireRole } from '#/lib/auth/guards'
 import { Button } from '#/components/ui/button'
 import { Badge } from '#/components/ui/badge'
 import { Input } from '#/components/ui/input'
@@ -36,7 +36,7 @@ import {
 } from 'lucide-react'
 
 export const Route = createFileRoute('/rules')({
-  beforeLoad: requireAuth,
+  beforeLoad: requireRole(['ADMIN']),
   component: RulesPage,
 })
 

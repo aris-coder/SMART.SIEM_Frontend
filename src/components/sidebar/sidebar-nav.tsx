@@ -10,6 +10,8 @@ import {
   LayoutDashboard,
   Settings,
   FileText,
+  Zap,
+  Brain,
 } from 'lucide-react'
 import {
   Tooltip,
@@ -40,6 +42,12 @@ const navItems: NavItem[] = [
     roles: ['READER', 'ANALYST', 'ADMIN'],
   },
   {
+    label: 'UEBA',
+    to: '/ueba',
+    icon: <Brain className="size-5 shrink-0" />,
+    roles: ['READER', 'ANALYST', 'ADMIN'],
+  },
+  {
     label: 'Flagged',
     to: '/flagged',
     icon: <Flag className="size-5 shrink-0" />,
@@ -55,6 +63,12 @@ const navItems: NavItem[] = [
     label: 'Incidents',
     to: '/incidents',
     icon: <AlertTriangle className="size-5 shrink-0" />,
+    roles: ['ANALYST', 'ADMIN'],
+  },
+  {
+    label: 'SOAR',
+    to: '/soar',
+    icon: <Zap className="size-5 shrink-0" />,
     roles: ['ANALYST', 'ADMIN'],
   },
   {

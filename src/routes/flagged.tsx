@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { requireAuth } from '#/lib/auth/guards'
+import { requireRole } from '#/lib/auth/guards'
 import { useCurrentUser } from '#/lib/auth/hooks'
 import {
   useFlaggedEvents,
@@ -28,7 +28,7 @@ import { cn } from '#/lib/utils'
 import type { FlaggedEvent, FlagStatus } from '#/types'
 
 export const Route = createFileRoute('/flagged')({
-  beforeLoad: requireAuth,
+  beforeLoad: requireRole(['ANALYST', 'ADMIN']),
   component: FlaggedPage,
 })
 

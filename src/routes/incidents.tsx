@@ -5,14 +5,20 @@ import {
   listIncidents,
   updateIncident,
   getDashboardStats,
+  verifyBatchIntegrity,
 } from '#/lib/incidents/api'
 import type {
   Incident,
   IncidentSeverity,
   IncidentStatus,
 } from '#/lib/incidents/api'
+import {
+  executePlaybook,
+  listIncidentActions,
+  undoSoarAction,
+} from '#/lib/soar/api'
 import { useCurrentUser } from '#/lib/auth/hooks'
-import { requireAuth } from '#/lib/auth/guards'
+import { requireRole } from '#/lib/auth/guards'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import {
@@ -32,7 +38,7 @@ import {
 } from 'lucide-react'
 
 export const Route = createFileRoute('/incidents')({
-  beforeLoad: requireAuth,
+  beforeLoad: requireRole(['ANALYST', 'ADMIN']),
   component: IncidentsPage,
 })
 
@@ -107,6 +113,58 @@ function IncidentsPage() {
     },
   })
 
+  // SOAR / Integrity states & queries
+  const [selectedPlaybook, setSelectedPlaybook] = useState('block_ip')
+  const [playbookMode, setPlaybookMode] = useState<'AUTO' | 'CONFIRM'>('CONFIRM')
+  const [integrityResult, setIntegrityResult] = useState<{ verified: boolean; hash: string } | null>(null)
+
+  const { data: incidentActions = [], isLoading: actionsLoading } = useQuery({
+    queryKey: ['soar', 'actions', selectedIncident?.id],
+    queryFn: () => listIncidentActions(selectedIncident!.id),
+    enabled: !!selectedIncident && canUpdate,
+  })
+
+  const executePlaybookMutation = useMutation({
+    mutationFn: (playbookName: string) =>
+      executePlaybook({
+        incident_id: selectedIncident!.id,
+        playbook_name: playbookName as any,
+        mode: playbookMode,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['soar', 'actions', selectedIncident?.id] })
+      queryClient.invalidateQueries({ queryKey: ['soar', 'pending'] })
+    },
+    onError: (err) => {
+      alert('Failed to trigger playbook: ' + (err as Error).message)
+    },
+  })
+
+  const undoActionMutation = useMutation({
+    mutationFn: undoSoarAction,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['soar', 'actions', selectedIncident?.id] })
+      alert('Undo action requested successfully.')
+    },
+    onError: (err) => {
+      alert('Failed to undo action: ' + (err as Error).message)
+    },
+  })
+
+  const checkIntegrityMutation = useMutation({
+    mutationFn: verifyBatchIntegrity,
+    onSuccess: (res) => {
+      setIntegrityResult(res)
+    },
+    onError: (err) => {
+      alert('Integrity check failed: ' + (err as Error).message)
+    },
+  })
+
+  const handleTriggerPlaybook = useCallback(() => {
+    executePlaybookMutation.mutate(selectedPlaybook)
+  }, [executePlaybookMutation, selectedPlaybook])
+
   const handleSelectIncident = useCallback((incident: Incident) => {
     setSelectedIncident(incident)
     setDetailsOpen(true)
@@ -115,6 +173,7 @@ function IncidentsPage() {
   const handleCloseDetails = useCallback(() => {
     setDetailsOpen(false)
     setSelectedIncident(null)
+    setIntegrityResult(null)
   }, [])
 
   const handleStatusChange = useCallback(
@@ -359,7 +418,132 @@ function IncidentsPage() {
                   </div>
                 )}
 
-              {/* Actions */}
+              {/* Data Integrity Audit (FR-02.3) */}
+              {selectedIncident.batch_manifest_id && (
+                <div className="rounded-xl border border-(--line) p-4 flex flex-col gap-3 bg-(--surface)">
+                  <div>
+                    <h3 className="text-xs font-semibold text-(--sea-ink) uppercase tracking-wider">
+                      Logs Batch Integrity
+                    </h3>
+                    <p className="text-[10px] text-(--sea-ink-soft) mt-0.5 font-mono">
+                      Batch ID: {selectedIncident.batch_manifest_id}
+                    </p>
+                  </div>
+                  {integrityResult ? (
+                    <div className={`p-2.5 rounded-lg border text-xs ${
+                      integrityResult.verified 
+                        ? 'bg-green-500/10 text-green-600 border-green-500/20'
+                        : 'bg-red-500/10 text-red-600 border-red-500/20'
+                    }`}>
+                      <p className="font-semibold">
+                        {integrityResult.verified ? '✓ Integrity Verified Successfully' : '✗ Integrity Failure detected'}
+                      </p>
+                      <p className="mt-1 font-mono text-[10px] break-all">
+                        SHA-256: {integrityResult.hash}
+                      </p>
+                    </div>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="w-full text-xs font-semibold"
+                      onClick={() => checkIntegrityMutation.mutate(selectedIncident.batch_manifest_id!)}
+                      disabled={checkIntegrityMutation.isPending}
+                    >
+                      {checkIntegrityMutation.isPending ? 'Verifying SHA-256...' : 'Verify Cryptographic Integrity'}
+                    </Button>
+                  )}
+                </div>
+              )}
+
+              {/* SOAR Automation Action History & Playbooks (FR-05.1 & SOAR) */}
+              {canUpdate && (
+                <div className="rounded-xl border border-(--line) p-4 flex flex-col gap-4">
+                  <div>
+                    <h3 className="text-xs font-semibold text-(--sea-ink) uppercase tracking-wider">
+                      SOAR Incident Response
+                    </h3>
+                    <p className="text-[10px] text-(--sea-ink-soft) mt-0.5">
+                      Trigger automated containment playbooks on active firewall
+                    </p>
+                  </div>
+
+                  {/* Actions History */}
+                  <div className="flex flex-col gap-2">
+                    <p className="text-[10px] font-semibold text-(--sea-ink-soft) uppercase">Action Log</p>
+                    {actionsLoading ? (
+                      <p className="text-xs text-muted-foreground animate-pulse">Loading containment history...</p>
+                    ) : incidentActions.length === 0 ? (
+                      <p className="text-xs text-muted-foreground bg-(--surface) p-3 rounded-lg border border-(--line)">No containment actions executed yet.</p>
+                    ) : (
+                      <div className="flex flex-col gap-2">
+                        {incidentActions.map((action) => (
+                          <div key={action.id} className="flex items-center justify-between p-2.5 rounded-lg border border-(--line) bg-white dark:bg-zinc-950 text-xs">
+                            <div>
+                              <div className="flex items-center gap-1.5 font-semibold text-(--sea-ink)">
+                                <Badge variant="outline" className="text-[9px] uppercase">
+                                  {action.action_type}
+                                </Badge>
+                                <span>{action.target}</span>
+                              </div>
+                              <p className="text-[10px] text-(--sea-ink-soft) mt-0.5">
+                                Status: <span className={action.status === 'SUCCESS' ? 'text-green-500 font-semibold' : 'text-amber-500'}>{action.status}</span>
+                                {action.executed_by && ` · by ${action.executed_by}`}
+                              </p>
+                            </div>
+                            {action.status === 'SUCCESS' && (
+                              <Button
+                                size="xs"
+                                variant="outline"
+                                onClick={() => undoActionMutation.mutate(action.id)}
+                                disabled={undoActionMutation.isPending}
+                              >
+                                Undo
+                              </Button>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Trigger new Playbook */}
+                  <div className="flex flex-col gap-3 border-t border-(--line) pt-3">
+                    <p className="text-[10px] font-semibold text-(--sea-ink-soft) uppercase">Trigger Containment Playbook</p>
+                    <div className="flex gap-2">
+                      <select
+                        value={selectedPlaybook}
+                        onChange={(e) => setSelectedPlaybook(e.target.value)}
+                        className="flex-1 rounded-md border border-(--line) bg-transparent px-2.5 py-1.5 text-xs text-(--sea-ink) outline-none"
+                      >
+                        <option value="block_ip">Block Source IP (pfSense)</option>
+                        <option value="isolate_endpoint">Isolate Host Endpoint</option>
+                        <option value="block_port">Block Dest Port (3389/etc.)</option>
+                        <option value="temporary_block">Temp Block IP (1800s)</option>
+                        <option value="disable_account">Disable User Account</option>
+                        <option value="notify_teams">Send Teams Alert</option>
+                      </select>
+                      <select
+                        value={playbookMode}
+                        onChange={(e) => setPlaybookMode(e.target.value as 'AUTO' | 'CONFIRM')}
+                        className="rounded-md border border-(--line) bg-transparent px-2.5 py-1.5 text-xs text-(--sea-ink) outline-none"
+                      >
+                        <option value="CONFIRM">Confirm</option>
+                        <option value="AUTO">Auto</option>
+                      </select>
+                      <Button
+                        size="sm"
+                        onClick={handleTriggerPlaybook}
+                        disabled={executePlaybookMutation.isPending}
+                      >
+                        Execute
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Status Actions */}
               {canUpdate && selectedIncident.status === 'OPEN' && (
                 <Button
                   onClick={() =>

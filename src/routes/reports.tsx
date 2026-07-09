@@ -1,7 +1,10 @@
 import { useState, useCallback } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { generateReport } from '#/lib/incidents/api'
+import { useQuery } from '@tanstack/react-query'
+import { generateReport, listReports } from '#/lib/incidents/api'
+import { requireRole } from '#/lib/auth/guards'
 import { Button } from '#/components/ui/button'
+import { Badge } from '#/components/ui/badge'
 import { Input } from '#/components/ui/input'
 import {
   FileText,
@@ -12,11 +15,12 @@ import {
 } from 'lucide-react'
 
 export const Route = createFileRoute('/reports')({
+  beforeLoad: requireRole(['ANALYST', 'ADMIN']),
   component: ReportsPage,
 })
 
 function ReportsPage() {
-  const [format, setFormat] = useState<'pdf' | 'excel'>('pdf')
+  const [format, setFormat] = useState<'pdf' | 'excel' | 'csv'>('pdf')
   const [startDate, setStartDate] = useState(() => {
     const d = new Date()
     d.setDate(d.getDate() - 7)
@@ -28,6 +32,12 @@ function ReportsPage() {
   const [isGenerating, setIsGenerating] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
+
+  // Query archive
+  const { data: archive = [], refetch: refetchArchive } = useQuery({
+    queryKey: ['reports', 'list'],
+    queryFn: listReports,
+  })
 
   const handleGenerate = useCallback(async () => {
     setError(null)
@@ -41,7 +51,7 @@ function ReportsPage() {
         format,
       })
 
-      const ext = format === 'pdf' ? 'pdf' : 'xlsx'
+      const ext = format === 'pdf' ? 'pdf' : format === 'excel' ? 'xlsx' : 'csv'
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
@@ -49,6 +59,7 @@ function ReportsPage() {
       a.click()
       URL.revokeObjectURL(url)
       setSuccess('Report generated and downloaded successfully.')
+      refetchArchive()
     } catch (err: unknown) {
       const msg =
         err && typeof err === 'object' && 'response' in err
@@ -59,7 +70,7 @@ function ReportsPage() {
     } finally {
       setIsGenerating(false)
     }
-  }, [startDate, endDate, format])
+  }, [startDate, endDate, format, refetchArchive])
 
   const presets = [
     { label: 'Last 24 hours', days: 1 },
@@ -145,7 +156,7 @@ function ReportsPage() {
             <label className="text-xs font-medium text-(--sea-ink-soft)">
               Format
             </label>
-            <div className="flex gap-3">
+            <div className="flex gap-3 flex-wrap">
               <button
                 type="button"
                 onClick={() => setFormat('pdf')}
@@ -156,7 +167,7 @@ function ReportsPage() {
                 }`}
               >
                 <FileText className="size-4" />
-                PDF — Summary with charts
+                PDF — Summary
               </button>
               <button
                 type="button"
@@ -168,7 +179,19 @@ function ReportsPage() {
                 }`}
               >
                 <FileSpreadsheet className="size-4" />
-                Excel — Raw event data
+                Excel — Raw data
+              </button>
+              <button
+                type="button"
+                onClick={() => setFormat('csv')}
+                className={`flex items-center gap-2 rounded-lg border px-4 py-3 text-xs font-medium transition-colors ${
+                  format === 'csv'
+                    ? 'border-(--sea-ink) bg-(--sea-ink) text-white'
+                    : 'border-(--line) text-(--sea-ink) hover:bg-action-hover'
+                }`}
+              >
+                <FileSpreadsheet className="size-4" />
+                CSV — Table
               </button>
             </div>
           </div>
@@ -246,6 +269,86 @@ function ReportsPage() {
               </p>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* Available Reports Archive */}
+      <div className="rounded-xl border border-(--line) bg-white p-6 dark:bg-zinc-900 mt-6">
+        <div className="flex items-center gap-2 mb-4">
+          <FileText className="size-5 text-(--sea-ink)" />
+          <h2 className="text-sm font-semibold text-(--sea-ink)">
+            Available Reports Archive
+          </h2>
+        </div>
+        <div className="border border-(--line) rounded-lg overflow-hidden text-xs">
+          {archive.length === 0 ? (
+            <div className="p-8 text-center text-muted-foreground">
+              No reports archived on the server yet.
+            </div>
+          ) : (
+            <table className="w-full text-left">
+              <thead>
+                <tr className="bg-(--surface) border-b border-(--line) text-(--sea-ink-soft) font-semibold">
+                  <th className="p-3">Job ID</th>
+                  <th className="p-3">Format</th>
+                  <th className="p-3">Period</th>
+                  <th className="p-3">Created At</th>
+                  <th className="p-3">Status</th>
+                  <th className="p-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {archive.map((job) => (
+                  <tr
+                    key={job.jobId}
+                    className="border-b border-(--line) last:border-0 hover:bg-(--link-bg-hover)"
+                  >
+                    <td className="p-3 font-mono text-(--sea-ink-soft)">
+                      {job.jobId.slice(0, 12)}...
+                    </td>
+                    <td className="p-3 uppercase font-semibold text-(--sea-ink)">
+                      {job.format}
+                    </td>
+                    <td className="p-3 text-(--sea-ink-soft)">
+                      {job.start_date} to {job.end_date}
+                    </td>
+                    <td className="p-3 text-(--sea-ink-soft)">
+                      {new Date(job.created_at || Date.now()).toLocaleString()}
+                    </td>
+                    <td className="p-3">
+                      <Badge
+                        variant="outline"
+                        className={
+                          job.status === 'ready'
+                            ? 'bg-green-500/10 text-green-500 border-green-500/20'
+                            : job.status === 'failed'
+                              ? 'bg-red-500/10 text-red-500 border-red-500/20'
+                              : 'bg-amber-500/10 text-amber-500 border-amber-500/20'
+                        }
+                      >
+                        {job.status}
+                      </Badge>
+                    </td>
+                    <td className="p-3 text-right">
+                      {job.status === 'ready' && (
+                        <a
+                          href={`${import.meta.env.VITE_API_URL || ''}/api/v1/reports/download/${job.jobId}`}
+                          download
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <Button size="xs" variant="outline">
+                            <Download className="size-3.5 mr-1" />
+                            Download
+                          </Button>
+                        </a>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
       </div>
     </div>
