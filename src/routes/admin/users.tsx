@@ -9,7 +9,7 @@ import {
   getAuditTrail,
 } from '#/lib/admin/api'
 import type { UpdateUserPayload } from '#/lib/admin/api'
-import { requireAuth } from '#/lib/auth/guards'
+import { requireRole } from '#/lib/auth/guards'
 import { getApiErrorMessage } from '#/lib/api/errors'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
@@ -43,7 +43,7 @@ import { Plus, Pencil, Trash2, CheckCircle2, AlertCircle } from 'lucide-react'
 import type { User } from '#/types'
 
 export const Route = createFileRoute('/admin/users')({
-  beforeLoad: requireAuth,
+  beforeLoad: requireRole(['ADMIN']),
   component: AdminUsersPage,
 })
 

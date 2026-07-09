@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react'
 import type { FormEvent } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useCurrentUser } from '#/lib/auth/hooks'
-import { updateCurrentUser } from '#/lib/auth/api'
+import { updateCurrentUser, enableMfa, disableMfa } from '#/lib/auth/api'
+import { getRetentionPolicies, updateRetentionPolicy } from '#/lib/admin/api'
 import { requireAuth } from '#/lib/auth/guards'
 import { getApiErrorMessage } from '#/lib/api/errors'
 import { Badge } from '#/components/ui/badge'
@@ -47,6 +48,83 @@ function SettingsPage() {
   const [profilePasswordConfirm, setProfilePasswordConfirm] = useState('')
   const [profileSuccess, setProfileSuccess] = useState('')
   const [profileError, setProfileError] = useState('')
+
+  // MFA states
+  const [mfaEmail, setMfaEmail] = useState('')
+  const [mfaSuccess, setMfaSuccess] = useState('')
+  const [mfaError, setMfaError] = useState('')
+
+  // Retention states
+  const [selectedPolicy, setSelectedPolicy] = useState<number | null>(null)
+  const [retentionDays, setRetentionDays] = useState('30')
+  const [retentionSuccess, setRetentionSuccess] = useState('')
+  const [retentionError, setRetentionError] = useState('')
+
+  const role = user?.role ?? 'READER'
+  const isAdmin = role === 'ADMIN'
+
+  // Query for retention policies
+  const { data: retentionPolicies = [], isLoading: retentionLoading } = useQuery({
+    queryKey: ['admin', 'retention'],
+    queryFn: getRetentionPolicies,
+    enabled: isAdmin,
+  })
+
+  // Mutations
+  const enableMfaMutation = useMutation({
+    mutationFn: () => enableMfa({ email: mfaEmail }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['auth'] })
+      setMfaSuccess('MFA enabled successfully.')
+      setMfaEmail('')
+      setMfaError('')
+    },
+    onError: (err) => {
+      setMfaError(getApiErrorMessage(err, 'Failed to enable MFA.'))
+      setMfaSuccess('')
+    },
+  })
+
+  const disableMfaMutation = useMutation({
+    mutationFn: disableMfa,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['auth'] })
+      setMfaSuccess('MFA disabled successfully.')
+      setMfaError('')
+    },
+    onError: (err) => {
+      setMfaError(getApiErrorMessage(err, 'Failed to disable MFA.'))
+      setMfaSuccess('')
+    },
+  })
+
+  const updateRetentionMutation = useMutation({
+    mutationFn: (payload: { policy_id: number; duration_days: number }) =>
+      updateRetentionPolicy(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'retention'] })
+      setRetentionSuccess('Retention policy updated successfully.')
+      setRetentionError('')
+    },
+    onError: (err) => {
+      setRetentionError(getApiErrorMessage(err, 'Failed to update retention policy.'))
+      setRetentionSuccess('')
+    },
+  })
+
+  const handleUpdateRetention = useCallback(async (e: FormEvent) => {
+    e.preventDefault()
+    setRetentionSuccess('')
+    setRetentionError('')
+    if (selectedPolicy === null) {
+      setRetentionError('Please select a policy to update.')
+      return
+    }
+    await updateRetentionMutation.mutateAsync({
+      policy_id: selectedPolicy,
+      duration_days: Number(retentionDays),
+    })
+  }, [selectedPolicy, retentionDays, updateRetentionMutation])
 
   useEffect(() => {
     if (user) {
@@ -264,26 +342,65 @@ function SettingsPage() {
 
           <div className="flex flex-col gap-4 text-xs text-(--sea-ink-soft)">
             <p>
-              MFA (Multi-Factor Authentication) settings are managed by the
-              administrator.
+              Manage your Multi-Factor Authentication (MFA) configuration.
             </p>
-            <p>
-              Contact your SOC administrator to enable or disable MFA for your
-              account.
-            </p>
-            <div className="rounded-lg border border-(--line) bg-(--surface) p-3">
-              <p className="font-medium text-(--sea-ink) mb-1">
-                MFA is active on this platform
-              </p>
-              <p>
-                If MFA is enabled for your account, you will be prompted for a
-                verification code after entering your credentials.
-              </p>
+            <div className="rounded-lg border border-(--line) bg-(--surface) p-3 flex flex-col gap-2">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-(--sea-ink)">MFA Status</span>
+                <Badge variant={user?.mfa_enabled ? 'default' : 'outline'}>
+                  {user?.mfa_enabled ? 'Active' : 'Inactive'}
+                </Badge>
+              </div>
+
+              {user?.mfa_enabled ? (
+                <div className="mt-2 flex flex-col gap-2">
+                  <p>MFA is enabled on your account. You will receive an OTP code via email upon login.</p>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    className="w-full text-xs mt-1"
+                    onClick={() => disableMfaMutation.mutate()}
+                    disabled={disableMfaMutation.isPending}
+                  >
+                    Disable Multi-Factor Authentication
+                  </Button>
+                </div>
+              ) : (
+                <div className="mt-2 flex flex-col gap-3">
+                  <p>Secure your account by activating email OTP verification.</p>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[10px] font-semibold text-(--sea-ink-soft) uppercase">OTP Delivery Email</label>
+                    <div className="flex gap-2">
+                      <Input
+                        type="email"
+                        placeholder="your-email@siem-corp.local"
+                        value={mfaEmail}
+                        onChange={(e) => setMfaEmail(e.target.value)}
+                        className="h-8 text-xs"
+                      />
+                      <Button
+                        size="sm"
+                        onClick={() => enableMfaMutation.mutate()}
+                        disabled={enableMfaMutation.isPending || !mfaEmail.trim()}
+                      >
+                        Enable MFA
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {mfaSuccess && (
+                <p className="mt-2 text-green-600 dark:text-green-400 font-semibold">{mfaSuccess}</p>
+              )}
+              {mfaError && (
+                <p className="mt-2 text-red-600 dark:text-red-400 font-semibold">{mfaError}</p>
+              )}
             </div>
           </div>
         </div>
 
-        {/* Retention (placeholder) */}
+        {/* Retention */}
         <div className="rounded-xl border border-(--line) bg-white p-6 dark:bg-zinc-900">
           <div className="flex items-center gap-2 mb-6">
             <Globe className="size-4 text-(--sea-ink)" />
@@ -293,11 +410,64 @@ function SettingsPage() {
           </div>
 
           <div className="flex flex-col gap-4 text-xs text-(--sea-ink-soft)">
-            <p>Data retention policies are configured by the administrator.</p>
-            <p>
-              Log data is retained according to the policies defined in the
-              admin panel.
-            </p>
+            {isAdmin ? (
+              <form onSubmit={handleUpdateRetention} className="flex flex-col gap-4">
+                <p>Configure log retention policies across CTU storage hosts (ADMIN only).</p>
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-semibold text-(--sea-ink-soft) uppercase">Select Policy</label>
+                  <select
+                    value={selectedPolicy ?? ''}
+                    onChange={(e) => {
+                      const id = Number(e.target.value)
+                      setSelectedPolicy(id)
+                      const found = retentionPolicies.find(p => p.policy_id === id)
+                      if (found) setRetentionDays(String(found.duration_days))
+                    }}
+                    className="rounded-md border border-(--line) bg-transparent px-2.5 py-1.5 text-xs text-(--sea-ink) outline-none"
+                  >
+                    <option value="" disabled>-- Choose a policy --</option>
+                    {retentionPolicies.map(p => (
+                      <option key={p.policy_id} value={p.policy_id}>
+                        {p.policy_name} ({p.duration_days} days)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-semibold text-(--sea-ink-soft) uppercase">Retention Duration (Days)</label>
+                  <Input
+                    type="number"
+                    value={retentionDays}
+                    onChange={(e) => setRetentionDays(e.target.value)}
+                    className="h-8 text-xs"
+                    min={1}
+                  />
+                </div>
+
+                {retentionSuccess && (
+                  <p className="text-green-600 dark:text-green-400 font-semibold">{retentionSuccess}</p>
+                )}
+                {retentionError && (
+                  <p className="text-red-600 dark:text-red-400 font-semibold">{retentionError}</p>
+                )}
+
+                <Button
+                  type="submit"
+                  disabled={updateRetentionMutation.isPending || selectedPolicy === null}
+                  size="sm"
+                >
+                  Update Retention Policy
+                </Button>
+              </form>
+            ) : (
+              <div>
+                <p>Data retention policies are configured by the administrator.</p>
+                <p className="mt-2">
+                  Log data is retained according to the policies defined in the admin panel.
+                </p>
+              </div>
+            )}
           </div>
         </div>
       </div>

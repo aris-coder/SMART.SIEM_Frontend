@@ -54,3 +54,16 @@ export async function updateCurrentUser(
   const { data } = await http.put<User>('/api/v1/auth/profile', payload)
   return data
 }
+
+export async function enableMfa(payload: { email: string }): Promise<void> {
+  await http.post('/api/v1/auth/mfa/enable', payload)
+}
+
+export async function disableMfa(): Promise<void> {
+  await http.post('/api/v1/auth/mfa/disable')
+}
+
+export async function registerUser(payload: { email: string }): Promise<void> {
+  await http.post('/api/v1/auth/register', payload)
+}
+

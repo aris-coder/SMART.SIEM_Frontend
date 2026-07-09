@@ -3,6 +3,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { getDashboardOverview, listIncidents } from '#/lib/incidents/api'
 import { useCurrentUser } from '#/lib/auth/hooks'
+import { requireAuth } from '#/lib/auth/guards'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { SeverityBadge } from '#/components/logs/severity-badge'
@@ -22,7 +23,10 @@ import {
   ArrowRight,
 } from 'lucide-react'
 
-export const Route = createFileRoute('/')({ component: Dashboard })
+export const Route = createFileRoute('/')({
+  beforeLoad: requireAuth,
+  component: Dashboard,
+})
 
 const pipelineSteps = [
   { name: 'Ingestion', status: 'Operational', ok: true },

@@ -9,6 +9,8 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as UebaRouteImport } from './routes/ueba'
+import { Route as SoarRouteImport } from './routes/soar'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as RulesRouteImport } from './routes/rules'
 import { Route as ReportsRouteImport } from './routes/reports'
@@ -19,6 +21,16 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
 
+const UebaRoute = UebaRouteImport.update({
+  id: '/ueba',
+  path: '/ueba',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SoarRoute = SoarRouteImport.update({
+  id: '/soar',
+  path: '/soar',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -73,6 +85,8 @@ export interface FileRoutesByFullPath {
   '/reports': typeof ReportsRoute
   '/rules': typeof RulesRoute
   '/settings': typeof SettingsRoute
+  '/soar': typeof SoarRoute
+  '/ueba': typeof UebaRoute
   '/admin/users': typeof AdminUsersRoute
   '/auth/login': typeof AuthLoginRoute
 }
@@ -84,6 +98,8 @@ export interface FileRoutesByTo {
   '/reports': typeof ReportsRoute
   '/rules': typeof RulesRoute
   '/settings': typeof SettingsRoute
+  '/soar': typeof SoarRoute
+  '/ueba': typeof UebaRoute
   '/admin/users': typeof AdminUsersRoute
   '/auth/login': typeof AuthLoginRoute
 }
@@ -96,6 +112,8 @@ export interface FileRoutesById {
   '/reports': typeof ReportsRoute
   '/rules': typeof RulesRoute
   '/settings': typeof SettingsRoute
+  '/soar': typeof SoarRoute
+  '/ueba': typeof UebaRoute
   '/admin/users': typeof AdminUsersRoute
   '/auth/login': typeof AuthLoginRoute
 }
@@ -109,6 +127,8 @@ export interface FileRouteTypes {
     | '/reports'
     | '/rules'
     | '/settings'
+    | '/soar'
+    | '/ueba'
     | '/admin/users'
     | '/auth/login'
   fileRoutesByTo: FileRoutesByTo
@@ -120,6 +140,8 @@ export interface FileRouteTypes {
     | '/reports'
     | '/rules'
     | '/settings'
+    | '/soar'
+    | '/ueba'
     | '/admin/users'
     | '/auth/login'
   id:
@@ -131,6 +153,8 @@ export interface FileRouteTypes {
     | '/reports'
     | '/rules'
     | '/settings'
+    | '/soar'
+    | '/ueba'
     | '/admin/users'
     | '/auth/login'
   fileRoutesById: FileRoutesById
@@ -143,12 +167,28 @@ export interface RootRouteChildren {
   ReportsRoute: typeof ReportsRoute
   RulesRoute: typeof RulesRoute
   SettingsRoute: typeof SettingsRoute
+  SoarRoute: typeof SoarRoute
+  UebaRoute: typeof UebaRoute
   AdminUsersRoute: typeof AdminUsersRoute
   AuthLoginRoute: typeof AuthLoginRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/ueba': {
+      id: '/ueba'
+      path: '/ueba'
+      fullPath: '/ueba'
+      preLoaderRoute: typeof UebaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/soar': {
+      id: '/soar'
+      path: '/soar'
+      fullPath: '/soar'
+      preLoaderRoute: typeof SoarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings': {
       id: '/settings'
       path: '/settings'
@@ -223,6 +263,8 @@ const rootRouteChildren: RootRouteChildren = {
   ReportsRoute: ReportsRoute,
   RulesRoute: RulesRoute,
   SettingsRoute: SettingsRoute,
+  SoarRoute: SoarRoute,
+  UebaRoute: UebaRoute,
   AdminUsersRoute: AdminUsersRoute,
   AuthLoginRoute: AuthLoginRoute,
 }
