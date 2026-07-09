@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { searchLogs, getFlaggedEvents, flagEvent, updateFlagStatus, unflagEvent } from '#/lib/logs/api'
-import type { LogSearchParams, FlaggedEventSearchParams, FlagEventPayload, FlagStatus, FlaggedEvent } from '#/types'
+import type { LogSearchParams, FlaggedEventSearchParams, FlagEventPayload, FlagStatus, FlaggedEventResponse } from '#/types'
 
 export function useLogSearch(params: LogSearchParams) {
   return useQuery({
@@ -14,7 +14,7 @@ export function useLogSearch(params: LogSearchParams) {
 // ── Flagged Events Hooks ────────────────────────────────────────
 
 export function useFlaggedEvents(params?: FlaggedEventSearchParams) {
-  return useQuery<FlaggedEvent[]>({
+  return useQuery<FlaggedEventResponse>({
     queryKey: ['logs', 'flagged', params],
     queryFn: () => getFlaggedEvents(params),
     staleTime: 10_000,

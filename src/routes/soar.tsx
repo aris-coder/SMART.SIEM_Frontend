@@ -34,8 +34,6 @@ import {
   XCircle,
   Plus,
   Trash2,
-  RefreshCw,
-  Search,
 } from 'lucide-react'
 
 export const Route = createFileRoute('/soar')({

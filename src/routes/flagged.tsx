@@ -70,9 +70,11 @@ function FlaggedPage() {
       : {}),
   }
 
-  const { data: flaggedEvents = [], isLoading } = useFlaggedEvents(
+  const { data: flaggedResponse, isLoading } = useFlaggedEvents(
     queryParams,
   )
+  const flaggedEvents = flaggedResponse?.items ?? []
+  const flaggedTotal = flaggedResponse?.total ?? 0
   const updateStatus = useUpdateFlagStatus()
   const unflagMutation = useUnflagEvent()
 
@@ -132,7 +134,7 @@ function FlaggedPage() {
         </div>
         <div className="flex items-center gap-2">
           <span className="text-xs text-(--sea-ink-soft)">
-            {flaggedEvents.length} flagged
+            {flaggedTotal} flagged
           </span>
         </div>
       </div>
@@ -224,7 +226,7 @@ function FlaggedPage() {
                         {flag.ingestion_hash.slice(0, 16)}&hellip;
                       </span>
                       <span>·</span>
-                      <span>by {flag.username}</span>
+                      <span>by {flag.user?.username || flag.username || 'Unknown'}</span>
                       <span>·</span>
                       <span>
                         {new Date(flag.flagged_at).toLocaleString()}
@@ -287,7 +289,7 @@ function FlaggedPage() {
                   {statusLabels[selectedFlag.status]}
                 </Badge>
                 <span className="text-xs text-(--sea-ink-soft)">
-                  Flagged by {selectedFlag.username} ·{' '}
+                  Flagged by {selectedFlag.user?.username || selectedFlag.username || 'Unknown'} ·{' '}
                   {new Date(selectedFlag.flagged_at).toLocaleString()}
                 </span>
               </div>

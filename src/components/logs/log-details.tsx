@@ -54,9 +54,13 @@ export function LogDetails({ log, onPivotIp, onFlagLog, flaggedHashes }: LogDeta
     URL.revokeObjectURL(url)
   }, [log])
 
+  // Flagging an event is the supported mechanism for alert creation.
+  // Use the onFlagLog callback which opens the flag dialog.
   const handleCreateAlert = useCallback(() => {
-    alert('Create Alert — to be implemented')
-  }, [])
+    if (onFlagLog && log) {
+      onFlagLog(log)
+    }
+  }, [onFlagLog, log])
 
   if (!log) {
     return (

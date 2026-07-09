@@ -6,6 +6,7 @@ import type {
   FlagEventPayload,
   FlaggedEventSearchParams,
   FlagStatus,
+  FlaggedEventResponse,
 } from '#/types'
 
 export async function searchLogs(
@@ -42,7 +43,7 @@ export async function flagEvent(
 
 export async function getFlaggedEvents(
   params?: FlaggedEventSearchParams,
-): Promise<FlaggedEvent[]> {
+): Promise<FlaggedEventResponse> {
   const query = new URLSearchParams()
   if (params) {
     for (const [key, value] of Object.entries(params)) {
@@ -52,14 +53,10 @@ export async function getFlaggedEvents(
     }
   }
   const qs = query.toString()
-  const { data } = await http.get<FlaggedEvent[] | { items: FlaggedEvent[]; total: number }>(
+  const { data } = await http.get<FlaggedEventResponse>(
     `/api/v1/logs/flagged${qs ? `?${qs}` : ''}`,
   )
-  // Handle both paginated ({ items }) and flat array responses
-  if (Array.isArray(data)) {
-    return data
-  }
-  return data.items ?? []
+  return data
 }
 
 export async function updateFlagStatus(

@@ -28,13 +28,8 @@ export const Route = createFileRoute('/')({
   component: Dashboard,
 })
 
-const pipelineSteps = [
-  { name: 'Ingestion', status: 'Operational', ok: true },
-  { name: 'Normalization', status: 'Operational', ok: true },
-  { name: 'Correlation', status: 'Operational', ok: true },
-  { name: 'Triage', status: 'Analyst Queue', ok: false },
-  { name: 'Reporting', status: 'Operational', ok: true },
-]
+// SIEM pipeline status is fetched from the backend via dashboard stats
+// The system_status field from getDashboardOverview().stats drives this
 
 function Dashboard() {
   const navigate = useNavigate()
@@ -226,54 +221,49 @@ function Dashboard() {
         <LoginFailuresChart data={overview?.login_failures ?? []} />
       </div>
 
-      {/* Heatmap + Pipeline */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <SuspiciousActivityHeatmap
-            data={overview?.suspicious_activity_heatmap ?? []}
-          />
-        </div>
+      {/* Heatmap */}
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="lg:col-span-2">
+        <SuspiciousActivityHeatmap
+          data={overview?.suspicious_activity_heatmap ?? []}
+        />
+      </div>
 
-        {/* SIEM Pipeline */}
-        <div className="rounded-xl border border-(--line) bg-white p-4 dark:bg-zinc-900">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-(--sea-ink-soft)">
-            SIEM Pipeline
-          </p>
-          <p className="mt-0.5 text-xs text-(--sea-ink-soft)">
-            Processing stages status
-          </p>
-          <div className="mt-3 flex flex-col gap-2">
-            {pipelineSteps.map((step, i) => (
-              <div
-                key={step.name}
-                className="flex items-center gap-3 rounded-lg border border-(--line) bg-(--surface) px-3 py-2.5"
-              >
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-(--line) text-[10px] font-semibold text-(--sea-ink-soft)">
-                  {i + 1}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-medium text-(--sea-ink)">
-                    {step.name}
-                  </p>
-                  <p className="text-[10px] text-(--sea-ink-soft)">
-                    {step.status}
-                  </p>
-                </div>
-                <Badge
-                  variant="outline"
-                  className={`text-[10px] ${
-                    step.ok
-                      ? 'bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400'
-                      : 'bg-yellow-50 text-yellow-700 dark:bg-yellow-900/20 dark:text-yellow-400'
-                  }`}
-                >
-                  {step.ok ? 'OK' : 'Review'}
-                </Badge>
-              </div>
-            ))}
+      {/* System Status (from API) */}
+      <div className="rounded-xl border border-(--line) bg-white p-4 dark:bg-zinc-900">
+        <p className="text-[10px] font-semibold uppercase tracking-wider text-(--sea-ink-soft)">
+          System Status
+        </p>
+        <p className="mt-0.5 text-xs text-(--sea-ink-soft)">
+          Backend services health
+        </p>
+        <div className="mt-3 flex flex-col gap-2">
+          <div className="flex items-center gap-3 rounded-lg border border-(--line) bg-(--surface) px-3 py-2.5">
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-(--line) text-[10px] font-semibold text-(--sea-ink-soft)">
+              1
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-medium text-(--sea-ink)">
+                API Server
+              </p>
+              <p className="text-[10px] text-(--sea-ink-soft)">
+                {stats?.system_status === 'OK' ? 'Operational' : stats?.system_status || 'Unknown'}
+              </p>
+            </div>
+            <Badge
+              variant="outline"
+              className={`text-[10px] ${
+                stats?.system_status === 'OK'
+                  ? 'bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400'
+                  : 'bg-yellow-50 text-yellow-700 dark:bg-yellow-900/20 dark:text-yellow-400'
+              }`}
+            >
+              {stats?.system_status === 'OK' ? 'OK' : stats?.system_status || 'N/A'}
+            </Badge>
           </div>
         </div>
       </div>
+    </div>
     </div>
   )
 }

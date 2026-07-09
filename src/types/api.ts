@@ -7,6 +7,7 @@ export interface User {
   is_active?: boolean
   mfa_enabled?: boolean
   created_at?: string
+  last_login?: string
 }
 
 export interface SignInDto {

@@ -149,23 +149,11 @@ function AdminUsersPage() {
     setEditError('')
     setFeedback(null)
 
-    const username = editUsername.trim()
-    if (username.length < 2) {
-      setEditError("Le nom d'utilisateur doit contenir au moins 2 caractères.")
-      return
-    }
-    if (editPassword.length > 0 && editPassword.length < 6) {
-      setEditError('Le mot de passe doit contenir au moins 6 caractères.')
-      return
-    }
-
+    // The backend /api/v1/admin/users/:id PUT only accepts: role, is_active
+    // It does NOT accept username or password updates
     const payload: UpdateUserPayload = {
-      username,
       role: editRole,
       is_active: editActive,
-    }
-    if (editPassword.length > 0) {
-      payload.password = editPassword
     }
 
     try {
@@ -425,7 +413,7 @@ function AdminUsersPage() {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-(--line)">
-                  {['Time', 'Actor', 'Action', 'Target'].map((h) => (
+                  {['Time', 'Actor', 'Action', 'IP Address'].map((h) => (
                     <th
                       key={h}
                       className="whitespace-nowrap px-4 py-2.5 text-left text-xs font-semibold text-(--sea-ink-soft)"
@@ -446,21 +434,21 @@ function AdminUsersPage() {
                     </td>
                   </tr>
                 ) : (
-                  auditTrail.map((entry, i) => (
-                    <tr key={i} className="text-sm text-(--sea-ink)">
-                      <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs">
-                        {entry.time}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-2.5">
-                        {entry.actor}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-2.5">
-                        {entry.action}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-2.5">
-                        {entry.target}
-                      </td>
-                    </tr>
+                  auditTrail.map((entry) => (
+                      <tr key={entry.id} className="text-sm text-(--sea-ink)">
+                        <td className="whitespace-nowrap px-4 py-2.5 font-mono text-xs">
+                          {new Date(entry.performed_at).toLocaleString()}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-2.5">
+                          {(entry.metadata?.username as string) || entry.user_id.slice(0, 8)}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-2.5">
+                          {entry.action}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-2.5">
+                          {entry.ip_address || '—'}
+                        </td>
+                      </tr>
                   ))
                 )}
               </tbody>

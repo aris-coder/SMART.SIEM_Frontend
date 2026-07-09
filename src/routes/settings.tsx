@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import type { FormEvent } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -64,7 +64,7 @@ function SettingsPage() {
   const isAdmin = role === 'ADMIN'
 
   // Query for retention policies
-  const { data: retentionPolicies = [], isLoading: retentionLoading } = useQuery({
+  const { data: retentionPolicies = [] } = useQuery({
     queryKey: ['admin', 'retention'],
     queryFn: getRetentionPolicies,
     enabled: isAdmin,

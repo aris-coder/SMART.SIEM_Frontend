@@ -14,11 +14,16 @@ export interface UpdateUserPayload {
   is_active?: boolean
 }
 
+// Matches the actual backend /api/v1/audit/trail response
+// Backend returns: { id, user_id, action, ip_address, user_agent, metadata, performed_at }
 export interface AuditEntry {
-  time: string
-  actor: string
+  id: string
+  user_id: string
   action: string
-  target: string
+  ip_address: string | null
+  user_agent: string | null
+  metadata: Record<string, unknown>
+  performed_at: string
 }
 
 export interface AuditTrailParams {

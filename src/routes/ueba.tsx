@@ -9,7 +9,6 @@ import {
   triggerBaselineRebuild,
   getUebaProfile,
 } from '#/lib/ueba/api'
-import type { UebaProfile } from '#/types'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
@@ -21,7 +20,6 @@ import {
 } from '#/components/ui/sheet'
 import {
   Brain,
-  Activity,
   AlertTriangle,
   Users,
   RefreshCw,

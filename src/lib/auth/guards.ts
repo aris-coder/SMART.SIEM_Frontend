@@ -4,18 +4,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import type { UserRole, User } from '#/types'
 import { getCurrentUser } from '#/lib/auth/api'
 
-type GuardContext = {
-  cause?: string
-  context?: {
-    queryClient: QueryClient
-  }
-}
-
-function isPreload(context?: GuardContext) {
-  return context?.cause === 'preload'
-}
-
-export function requireAuth(args: { context: { queryClient: QueryClient } }) {
+export function requireAuth() {
   if (typeof window !== 'undefined' && !hasAuthToken()) {
     throw redirect({ to: LOGIN_PATH, replace: true })
   }

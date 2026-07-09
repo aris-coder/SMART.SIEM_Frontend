@@ -2,14 +2,6 @@ import { useState, useCallback } from 'react'
 import { RotateCcw, Search } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '#/components/ui/select'
 import type { LogSearchParams } from '#/types'
 
 interface FilterState {
@@ -43,23 +35,8 @@ const EMPTY_FILTERS: FilterState = {
   date_to: '',
 }
 
-const SOURCE_TYPE_OPTIONS = [
-  { label: 'Windows Security', value: 'windows_security' },
-  { label: 'Firewall', value: 'firewall' },
-  { label: 'Linux Auth', value: 'linux_auth' },
-  { label: 'Web Server', value: 'web_server' },
-  { label: 'Database', value: 'database' },
-  { label: 'DNS', value: 'dns' },
-]
-
-const EVENT_TAXONOMY_OPTIONS = [
-  { label: 'Authentication', value: 'authentication' },
-  { label: 'System', value: 'system' },
-  { label: 'Network Flow', value: 'network_flow' },
-  { label: 'Process', value: 'process' },
-  { label: 'File', value: 'file' },
-  { label: 'Registry', value: 'registry' },
-]
+// Source type and taxonomy values are sourced from the API search results.
+// These free-text inputs allow filtering by any value present in the backend.
 
 export function LogFilters({ onFilterChange, initialValues }: LogFiltersProps) {
   const [filters, setFilters] = useState<FilterState>(() => ({
@@ -121,23 +98,11 @@ export function LogFilters({ onFilterChange, initialValues }: LogFiltersProps) {
           <label className="text-xs font-medium text-(--sea-ink-soft)">
             Source Type
           </label>
-          <Select
+          <Input
+            placeholder="e.g. windows_security, firewall"
             value={filters.source_type}
-            onValueChange={(value) => updateField('source_type', value)}
-          >
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder="All sources" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {SOURCE_TYPE_OPTIONS.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
+            onChange={(e) => updateField('source_type', e.target.value)}
+          />
         </div>
 
         {/* Event Taxonomy */}
@@ -145,23 +110,11 @@ export function LogFilters({ onFilterChange, initialValues }: LogFiltersProps) {
           <label className="text-xs font-medium text-(--sea-ink-soft)">
             Event Taxonomy
           </label>
-          <Select
+          <Input
+            placeholder="e.g. authentication, system_event"
             value={filters.event_taxonomy}
-            onValueChange={(value) => updateField('event_taxonomy', value)}
-          >
-            <SelectTrigger className="w-full">
-              <SelectValue placeholder="All events" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {EVENT_TAXONOMY_OPTIONS.map((opt) => (
-                  <SelectItem key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
+            onChange={(e) => updateField('event_taxonomy', e.target.value)}
+          />
         </div>
 
         {/* Action */}

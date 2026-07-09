@@ -5,7 +5,9 @@ export interface User {
   username: string
   role: UserRole
   is_active?: boolean
+  mfa_enabled?: boolean
   created_at?: string
+  last_login?: string
 }
 
 export interface LogEntry {

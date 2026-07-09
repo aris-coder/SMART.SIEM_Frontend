@@ -197,10 +197,9 @@ function IncidentsPage() {
     { key: 'FALSE_POSITIVE', label: 'False Positive' },
   ]
 
-  const filteredIncidents =
-    statusTab === 'ALL'
-      ? incidents
-      : incidents.filter((i) => i.status === statusTab)
+  // Backend already filters by status via the query params.
+  // No client-side filtering needed.
+  const filteredIncidents = incidents
 
   return (
     <div className="flex flex-col gap-6 p-4 lg:p-6">
