@@ -1,10 +1,11 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
+import { useState } from 'react'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { getDashboardOverview, listIncidents } from '#/lib/incidents/api'
 import { useCurrentUser } from '#/lib/auth/hooks'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
-import { SeverityBadge } from '#/components/logs/SeverityBadge'
+import { SeverityBadge } from '#/components/logs/severity-badge'
 import {
   SeverityDonutChart,
   EventEvolutionChart,
@@ -12,7 +13,7 @@ import {
   ThreatTypesChart,
   LoginFailuresChart,
   SuspiciousActivityHeatmap,
-} from '#/components/dashboard/SIEMCharts'
+} from '#/components/dashboard/siem-charts'
 import {
   ShieldAlert,
   AlertTriangle,
@@ -32,15 +33,27 @@ const pipelineSteps = [
 ]
 
 function Dashboard() {
+  const navigate = useNavigate()
   const { data: user } = useCurrentUser()
   const role = user?.role ?? 'READER'
   const canInvestigate = role === 'ANALYST' || role === 'ADMIN'
+  const [interval, setInterval] = useState('24h')
 
   const { data: overview } = useQuery({
-    queryKey: ['dashboard', 'overview', '24h'],
-    queryFn: () => getDashboardOverview({ interval: '24h' }),
+    queryKey: ['dashboard', 'overview', interval],
+    queryFn: () => getDashboardOverview({ interval }),
     staleTime: 15_000,
   })
+
+  const handleDrillDown = (bucketStart: string, bucketEnd: string) => {
+    navigate({
+      to: '/logs',
+      search: {
+        date_from: bucketStart,
+        date_to: bucketEnd,
+      } as Record<string, string>,
+    })
+  }
 
   const { data: criticalIncidents = [] } = useQuery({
     queryKey: ['incidents', { severity: 'CRITICAL' }],
@@ -131,7 +144,12 @@ function Dashboard() {
           info={severityInfo}
         />
 
-        <EventEvolutionChart data={overview?.events_timeline ?? []} />
+        <EventEvolutionChart
+          data={overview?.events_timeline ?? []}
+          interval={interval}
+          onIntervalChange={setInterval}
+          onDrillDown={handleDrillDown}
+        />
 
         {/* Priority incident */}
         <div className="rounded-xl border border-(--line) bg-white p-4 dark:bg-zinc-900">

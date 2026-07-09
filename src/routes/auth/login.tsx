@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 
-import { useAppForm } from '#/hooks/demo.form'
+import { useAppForm } from '#/hooks/demo-form'
 import { getApiErrorMessage } from '#/lib/api/errors'
 import { login, verifyMfa } from '#/lib/auth/api'
 import { redirectIfAuthenticated } from '#/lib/auth/guards'

@@ -1,14 +1,17 @@
 import { useCallback } from 'react'
-import { Copy, Download, Bell, CornerDownRight } from 'lucide-react'
+import { Copy, Download, Bell, CornerDownRight, Flag } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { Badge } from '#/components/ui/badge'
-import { SeverityBadge } from '#/components/logs/SeverityBadge'
+import { SeverityBadge } from '#/components/logs/severity-badge'
+import { cn } from '#/lib/utils'
 import type { LogEntry } from '#/types'
 
 interface LogDetailsProps {
   log: LogEntry | null
   onClose?: () => void
   onPivotIp?: (ip: string) => void
+  onFlagLog?: (log: LogEntry) => void
+  flaggedHashes?: Set<string>
 }
 
 function copyToClipboard(text: string) {
@@ -32,7 +35,7 @@ function formatISODate(iso: string): string {
   }
 }
 
-export function LogDetails({ log, onPivotIp }: LogDetailsProps) {
+export function LogDetails({ log, onPivotIp, onFlagLog, flaggedHashes }: LogDetailsProps) {
   const handleCopyJson = useCallback(() => {
     if (!log) return
     copyToClipboard(JSON.stringify(log, null, 2))
@@ -161,6 +164,26 @@ export function LogDetails({ log, onPivotIp }: LogDetailsProps) {
 
       {/* Action buttons */}
       <div className="flex flex-wrap gap-2">
+        {onFlagLog && (
+          <Button
+            size="sm"
+            variant={flaggedHashes?.has(source.ingestion_hash) ? 'default' : 'outline'}
+            onClick={() => onFlagLog(log)}
+            className={cn(
+              'cursor-pointer',
+              flaggedHashes?.has(source.ingestion_hash) &&
+                'bg-amber-600 text-white hover:bg-amber-700',
+            )}
+          >
+            <Flag
+              className={cn(
+                'size-3.5',
+                flaggedHashes?.has(source.ingestion_hash) && 'fill-current',
+              )}
+            />
+            {flaggedHashes?.has(source.ingestion_hash) ? 'Flagged' : 'Flag Event'}
+          </Button>
+        )}
         {onPivotIp && (
           <Button
             size="sm"

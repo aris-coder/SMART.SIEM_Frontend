@@ -3,6 +3,7 @@ import { Link, useLocation } from '@tanstack/react-router'
 import { useCurrentUser } from '#/lib/auth/hooks'
 import {
   Search,
+  Flag,
   AlertTriangle,
   Shield,
   Users,
@@ -37,6 +38,12 @@ const navItems: NavItem[] = [
     to: '/logs',
     icon: <Search className="size-5 shrink-0" />,
     roles: ['READER', 'ANALYST', 'ADMIN'],
+  },
+  {
+    label: 'Flagged',
+    to: '/flagged',
+    icon: <Flag className="size-5 shrink-0" />,
+    roles: ['ANALYST', 'ADMIN'],
   },
   {
     label: 'Reports',

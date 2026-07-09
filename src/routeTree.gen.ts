@@ -14,6 +14,7 @@ import { Route as RulesRouteImport } from './routes/rules'
 import { Route as ReportsRouteImport } from './routes/reports'
 import { Route as LogsRouteImport } from './routes/logs'
 import { Route as IncidentsRouteImport } from './routes/incidents'
+import { Route as FlaggedRouteImport } from './routes/flagged'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
@@ -43,6 +44,11 @@ const IncidentsRoute = IncidentsRouteImport.update({
   path: '/incidents',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FlaggedRoute = FlaggedRouteImport.update({
+  id: '/flagged',
+  path: '/flagged',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -61,6 +67,7 @@ const AdminUsersRoute = AdminUsersRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/flagged': typeof FlaggedRoute
   '/incidents': typeof IncidentsRoute
   '/logs': typeof LogsRoute
   '/reports': typeof ReportsRoute
@@ -71,6 +78,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/flagged': typeof FlaggedRoute
   '/incidents': typeof IncidentsRoute
   '/logs': typeof LogsRoute
   '/reports': typeof ReportsRoute
@@ -82,6 +90,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/flagged': typeof FlaggedRoute
   '/incidents': typeof IncidentsRoute
   '/logs': typeof LogsRoute
   '/reports': typeof ReportsRoute
@@ -94,6 +103,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/flagged'
     | '/incidents'
     | '/logs'
     | '/reports'
@@ -104,6 +114,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/flagged'
     | '/incidents'
     | '/logs'
     | '/reports'
@@ -114,6 +125,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/flagged'
     | '/incidents'
     | '/logs'
     | '/reports'
@@ -125,6 +137,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  FlaggedRoute: typeof FlaggedRoute
   IncidentsRoute: typeof IncidentsRoute
   LogsRoute: typeof LogsRoute
   ReportsRoute: typeof ReportsRoute
@@ -171,6 +184,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IncidentsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/flagged': {
+      id: '/flagged'
+      path: '/flagged'
+      fullPath: '/flagged'
+      preLoaderRoute: typeof FlaggedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -197,6 +217,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  FlaggedRoute: FlaggedRoute,
   IncidentsRoute: IncidentsRoute,
   LogsRoute: LogsRoute,
   ReportsRoute: ReportsRoute,

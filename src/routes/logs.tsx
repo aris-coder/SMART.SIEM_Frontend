@@ -1,10 +1,17 @@
-import { useState, useCallback } from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { useState, useCallback, useEffect } from 'react'
+import { createFileRoute, useNavigate, useSearch } from '@tanstack/react-router'
 import { useLogSearch } from '#/lib/logs/hooks'
 import { requireAuth } from '#/lib/auth/guards'
-import { LogSearch, LogFilters, LogTable, LogDetails } from '#/components/logs'
+import {
+  LogSearch,
+  LogFilters,
+  LogTable,
+  LogDetails,
+  FlagDialog,
+} from '#/components/logs'
 import type { LogSearchParams, LogEntry } from '#/types'
 import type { SortingState } from '@tanstack/react-table'
+import { z } from 'zod'
 import {
   Sheet,
   SheetContent,
@@ -21,29 +28,53 @@ import {
 } from '#/components/ui/select'
 import { ChevronDown, ChevronRight, Filter } from 'lucide-react'
 
+const logsSearchSchema = z.object({
+  date_from: z.string().optional(),
+  date_to: z.string().optional(),
+})
+
 export const Route = createFileRoute('/logs')({
   beforeLoad: requireAuth,
+  validateSearch: logsSearchSchema,
   component: LogsPage,
 })
 
 function LogsPage() {
+  const navigate = useNavigate()
+  const searchParams = useSearch({ from: '/logs' })
   const [searchQuery, setSearchQuery] = useState('')
-  const [filters, setFilters] = useState<LogSearchParams>({})
+  const [filters, setFilters] = useState<LogSearchParams>(() => {
+    // Pre-fill filters from URL search params (drill-down from dashboard)
+    const initial: LogSearchParams = {}
+    if (searchParams.date_from) initial.date_from = searchParams.date_from
+    if (searchParams.date_to) initial.date_to = searchParams.date_to
+    return initial
+  })
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(50)
   const [sorting, setSorting] = useState<SortingState>([])
   const [selectedLog, setSelectedLog] = useState<LogEntry | null>(null)
   const [detailsOpen, setDetailsOpen] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(true)
+  const [flagDialogOpen, setFlagDialogOpen] = useState(false)
+  const [flagTargetLog, setFlagTargetLog] = useState<LogEntry | null>(null)
+  const [flaggedHashes, setFlaggedHashes] = useState<Set<string>>(new Set())
 
-  const searchParams: LogSearchParams = {
+  // Clear drill-down search params from URL after reading them
+  useEffect(() => {
+    if (searchParams.date_from || searchParams.date_to) {
+      navigate({ to: '/logs', search: {}, replace: true })
+    }
+  }, [])
+
+  const searchRequest: LogSearchParams = {
     ...filters,
     from: page * pageSize,
     size: pageSize,
     ...(searchQuery.trim() ? { raw_message: searchQuery.trim() } : {}),
   }
 
-  const { data, isLoading, isError, error } = useLogSearch(searchParams)
+  const { data, isLoading, isError, error } = useLogSearch(searchRequest)
 
   const handleFilterChange = useCallback((newFilters: LogSearchParams) => {
     setFilters(newFilters)
@@ -79,6 +110,21 @@ function LogsPage() {
     setSelectedLog(null)
     setDetailsOpen(false)
   }, [])
+
+  const handleFlagLog = useCallback((log: LogEntry) => {
+    setFlagTargetLog(log)
+    setFlagDialogOpen(true)
+  }, [])
+
+  const handleFlagged = useCallback(() => {
+    if (flagTargetLog) {
+      setFlaggedHashes((prev) => {
+        const next = new Set(prev)
+        next.add(flagTargetLog.source.ingestion_hash)
+        return next
+      })
+    }
+  }, [flagTargetLog])
 
   const totalPages = Math.max(1, Math.ceil((data?.total ?? 0) / pageSize))
 
@@ -184,17 +230,16 @@ function LogsPage() {
         <LogTable
           logs={data?.hits ?? []}
           total={data?.total ?? 0}
-          page={page}
-          pageSize={pageSize}
           isLoading={isLoading}
           isError={isError}
           error={error}
           selectedLogId={selectedLog?.id}
           sorting={sorting}
           onSortingChange={setSorting}
-          onPageChange={handlePageChange}
           onSelectLog={handleSelectLog}
           onPivotIp={handlePivotIp}
+          onFlagLog={handleFlagLog}
+          flaggedHashes={flaggedHashes}
         />
       </div>
 
@@ -211,9 +256,21 @@ function LogsPage() {
             log={selectedLog}
             onClose={handleCloseDetails}
             onPivotIp={handlePivotIp}
+            onFlagLog={handleFlagLog}
+            flaggedHashes={flaggedHashes}
           />
         </SheetContent>
       </Sheet>
+
+      {/* Flag dialog */}
+      {flagTargetLog && (
+        <FlagDialog
+          log={flagTargetLog}
+          open={flagDialogOpen}
+          onOpenChange={setFlagDialogOpen}
+          onFlagged={handleFlagged}
+        />
+      )}
     </div>
   )
 }

@@ -189,7 +189,7 @@ export function SeverityDonutChart({
   )
 }
 
-// --- 2. EVENT EVOLUTION CHART ---
+// --- 2. EVENT EVOLUTION CHART (interactive bar/area chart) ---
 interface EventTimelinePoint {
   bucket_start: string
   bucket_end: string
@@ -197,18 +197,33 @@ interface EventTimelinePoint {
   count: number
 }
 
+const INTERVALS = [
+  { value: '1h', label: '1H' },
+  { value: '6h', label: '6H' },
+  { value: '24h', label: '24H' },
+  { value: '7d', label: '7D' },
+  { value: '30d', label: '30D' },
+] as const
+
 interface EventEvolutionChartProps {
   data?: EventTimelinePoint[]
+  interval?: string
+  onIntervalChange?: (interval: string) => void
+  onDrillDown?: (bucketStart: string, bucketEnd: string) => void
 }
 
-export function EventEvolutionChart({ data }: EventEvolutionChartProps) {
+export function EventEvolutionChart({
+  data,
+  interval = '24h',
+  onIntervalChange,
+  onDrillDown,
+}: EventEvolutionChartProps) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null)
 
   const dataset = useMemo(() => {
     if (data && data.length > 0) {
-      return data.map((d) => ({ time: d.label, count: d.count }))
+      return data
     }
-    // Fallback empty
     return []
   }, [data])
 
@@ -217,7 +232,7 @@ export function EventEvolutionChart({ data }: EventEvolutionChartProps) {
     [dataset],
   )
   const yTicks = useMemo(() => {
-    const step = Math.ceil(maxVal / 4)
+    const step = Math.ceil(maxVal / 4) || 1
     return [0, step, step * 2, step * 3, step * 4]
   }, [maxVal])
 
@@ -230,9 +245,10 @@ export function EventEvolutionChart({ data }: EventEvolutionChartProps) {
   const points = useMemo(() => {
     const usableW = width - paddingX * 2
     const usableH = height - paddingY * 2
+    const n = dataset.length
 
     return dataset.map((d, i) => {
-      const x = paddingX + (i / (dataset.length - 1)) * usableW
+      const x = n > 1 ? paddingX + (i / (n - 1)) * usableW : paddingX + usableW / 2
       const y = height - paddingY - (d.count / maxVal) * usableH
       return { x, y, ...d }
     })
@@ -253,20 +269,40 @@ export function EventEvolutionChart({ data }: EventEvolutionChartProps) {
     return `${linePath} L ${endX} ${floorY} L ${startX} ${floorY} Z`
   }, [points, linePath])
 
+  // Bar width calculation for clickable bars
+  const barWidth = useMemo(() => {
+    return Math.max(4, (width - paddingX * 2) / dataset.length - 2)
+  }, [dataset.length])
+
+  const intervalLabel = INTERVALS.find((i) => i.value === interval)?.label ?? '24H'
+
   return (
     <div className="flex flex-col h-full bg-white dark:bg-zinc-900 border border-(--line) rounded-xl p-5 shadow-sm">
-      <div className="flex items-center justify-between mb-4">
+      {/* Header with interval selector */}
+      <div className="flex items-start justify-between mb-4">
         <div>
           <h3 className="text-sm font-semibold text-(--sea-ink)">
-            Évolution des Événements (24h)
+            Évolution des Événements ({intervalLabel})
           </h3>
           <p className="text-[10px] text-(--sea-ink-soft)">
-            Volume de logs analysés par heure
+            Volume de logs analysés — cliquer une barre pour explorer
           </p>
         </div>
-        <div className="flex items-center gap-1.5 text-xs text-green-600 dark:text-green-400 font-semibold bg-green-50 dark:bg-green-950/20 px-2 py-0.5 rounded-full">
-          <span className="size-1.5 rounded-full bg-green-500 animate-pulse" />
-          <span>Live Stream</span>
+        <div className="flex items-center gap-1">
+          {INTERVALS.map((int) => (
+            <button
+              key={int.value}
+              type="button"
+              onClick={() => onIntervalChange?.(int.value)}
+              className={`cursor-pointer rounded px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+                interval === int.value
+                  ? 'bg-(--lagoon) text-white'
+                  : 'bg-(--surface) text-(--sea-ink-soft) hover:bg-(--link-bg-hover)'
+              }`}
+            >
+              {int.label}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -333,7 +369,7 @@ export function EventEvolutionChart({ data }: EventEvolutionChartProps) {
                 strokeLinejoin="round"
               />
 
-              {/* Interactive vertical guide line & point hover */}
+              {/* Interactive hover guide */}
               {hoveredIdx !== null && points[hoveredIdx] && (
                 <g>
                   <line
@@ -356,52 +392,82 @@ export function EventEvolutionChart({ data }: EventEvolutionChartProps) {
                 </g>
               )}
 
-              {/* Invisible interactive columns for easy hovering */}
-              {points.map((pt, idx) => {
+              {/* Clickable bar columns (visible on hover) */}
+              {dataset.map((d, idx) => {
                 const stepW = (width - paddingX * 2) / dataset.length
+                const barH = (d.count / maxVal) * (height - paddingY * 2)
                 return (
-                  <rect
-                    key={idx}
-                    x={pt.x - stepW / 2}
-                    y={0}
-                    width={stepW}
-                    height={height}
-                    fill="transparent"
-                    className="cursor-pointer"
-                    onMouseEnter={() => setHoveredIdx(idx)}
-                    onMouseLeave={() => setHoveredIdx(null)}
-                  />
+                  <g key={idx}>
+                    {/* Transparent click zone */}
+                    <rect
+                      x={points[idx].x - stepW / 2}
+                      y={0}
+                      width={stepW}
+                      height={height}
+                      fill="transparent"
+                      className="cursor-pointer"
+                      onMouseEnter={() => setHoveredIdx(idx)}
+                      onMouseLeave={() => setHoveredIdx(null)}
+                      onClick={() =>
+                        onDrillDown?.(d.bucket_start, d.bucket_end)
+                      }
+                    />
+                    {/* Semi-transparent bar overlay on hover */}
+                    <rect
+                      x={points[idx].x - barWidth / 2}
+                      y={height - paddingY - barH}
+                      width={barWidth}
+                      height={barH}
+                      fill={
+                        hoveredIdx === idx ? '#3b82f6' : 'transparent'
+                      }
+                      fillOpacity={hoveredIdx === idx ? 0.2 : 0}
+                      rx="2"
+                      className="transition-all duration-200"
+                      pointerEvents="none"
+                    />
+                  </g>
                 )
               })}
             </svg>
 
-            {/* Custom HTML Tooltip */}
-            {hoveredIdx !== null && points[hoveredIdx] && (
+            {/* Tooltip on hover */}
+            {hoveredIdx !== null && dataset[hoveredIdx] && (
               <div
                 className="absolute z-10 p-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-md text-left text-[10px] pointer-events-none"
                 style={{
-                  left: `${Math.min(width - 120, Math.max(10, (points[hoveredIdx].x / width) * 100))}%`,
+                  left: `${Math.min(
+                    width - 120,
+                    Math.max(10, (points[hoveredIdx].x / width) * 100),
+                  )}%`,
                   bottom: '90%',
                   transform: 'translateX(-50%)',
-                  transition: 'left 0.1s ease-out',
                 }}
               >
                 <div className="font-semibold text-(--sea-ink)">
-                  Hour: {points[hoveredIdx].time}
+                  {dataset[hoveredIdx].label}
                 </div>
                 <div className="text-blue-500 font-mono font-bold mt-0.5">
-                  Events: {points[hoveredIdx].count}
+                  {dataset[hoveredIdx].count} events
+                </div>
+                <div className="text-[8px] text-muted-foreground mt-0.5">
+                  Click to drill into this window
                 </div>
               </div>
             )}
           </div>
 
+          {/* X-axis labels */}
           <div className="flex justify-between mt-2.5 text-[9px] font-mono text-(--sea-ink-soft) px-5">
-            <span>{dataset[0]?.time ?? ''}</span>
-            <span>12:00</span>
-            <span>18:00</span>
-            <span>00:00</span>
-            <span>{dataset[dataset.length - 1]?.time ?? ''}</span>
+            {dataset.length > 1 ? (
+              <>
+                <span>{dataset[0].label}</span>
+                <span>{dataset[Math.floor(dataset.length / 2)]?.label ?? ''}</span>
+                <span>{dataset[dataset.length - 1].label}</span>
+              </>
+            ) : (
+              <span>{dataset[0]?.label ?? ''}</span>
+            )}
           </div>
         </>
       )}
@@ -658,7 +724,7 @@ export function LoginFailuresChart({ data }: LoginFailuresChartProps) {
           const percent = (item.count / maxFailures) * 100
           return (
             <div
-              key={item.time}
+              key={idx}
               className="flex-1 flex flex-col items-center gap-1.5 group cursor-pointer"
               onMouseEnter={() => setHoveredIdx(idx)}
               onMouseLeave={() => setHoveredIdx(null)}

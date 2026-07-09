@@ -14,15 +14,15 @@ import {
   CornerDownRight,
   AlertCircle,
   Inbox,
+  Flag,
 } from 'lucide-react'
 import type { LogEntry } from '#/types'
 import { cn } from '#/lib/utils'
-import { SeverityBadge } from '#/components/logs/SeverityBadge'
+import { SeverityBadge } from '#/components/logs/severity-badge'
 
 interface LogTableProps {
   logs: LogEntry[]
   total: number
-  pageSize: number
   isLoading: boolean
   isError: boolean
   error?: Error | null
@@ -35,6 +35,8 @@ interface LogTableProps {
       ) => void)
   onSelectLog: (log: LogEntry | null) => void
   onPivotIp?: (ip: string) => void
+  onFlagLog?: (log: LogEntry) => void
+  flaggedHashes?: Set<string>
 }
 
 function formatTimestamp(iso: string): string {
@@ -57,7 +59,6 @@ const columnHelper = createColumnHelper<LogEntry>()
 export function LogTable({
   logs,
   total,
-  pageSize,
   isLoading,
   isError,
   error,
@@ -66,6 +67,8 @@ export function LogTable({
   onSortingChange,
   onSelectLog,
   onPivotIp,
+  onFlagLog,
+  flaggedHashes,
 }: LogTableProps) {
   const columns = useMemo(
     () => [
@@ -256,6 +259,35 @@ export function LogTable({
             </span>
           )
         },
+      }),
+      columnHelper.display({
+        id: 'flag',
+        header: '',
+        cell: ({ row }) => {
+          const log = row.original
+          const isFlagged = flaggedHashes?.has(log.source.ingestion_hash)
+          return (
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onFlagLog?.(log)
+                }}
+                className="cursor-pointer rounded p-1 text-muted-foreground transition-colors hover:bg-amber-100 hover:text-amber-600 dark:hover:bg-amber-900/30"
+                title={isFlagged ? 'Already flagged — click to re-flag' : 'Flag this event'}
+              >
+                <Flag
+                  className={cn(
+                    'size-3.5',
+                    isFlagged && 'fill-amber-500 text-amber-500',
+                  )}
+                />
+              </button>
+            </div>
+          )
+        },
+        meta: { width: '36px' },
       }),
     ],
     [onPivotIp],

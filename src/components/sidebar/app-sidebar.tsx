@@ -1,7 +1,7 @@
 import { cn } from '#/lib/utils'
 import { PanelLeftClose, ShieldAlert } from 'lucide-react'
-import SidebarNav from './SidebarNav'
-import SidebarUser from './SidebarUser'
+import SidebarNav from './sidebar-nav'
+import SidebarUser from './sidebar-user'
 
 interface AppSidebarProps {
   collapsed: boolean

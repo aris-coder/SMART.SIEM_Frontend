@@ -1,5 +1,12 @@
 import { http } from '#/lib/axios'
-import type { LogSearchResponse, LogSearchParams } from '#/types'
+import type {
+  LogSearchResponse,
+  LogSearchParams,
+  FlaggedEvent,
+  FlagEventPayload,
+  FlaggedEventSearchParams,
+  FlagStatus,
+} from '#/types'
 
 export async function searchLogs(
   params: LogSearchParams,
@@ -22,4 +29,63 @@ export async function searchLogs(
 
   const { data } = await http.get<LogSearchResponse>(url)
   return data
+}
+
+// ── Flagged Events ──────────────────────────────────────────────
+
+export async function flagEvent(
+  payload: FlagEventPayload,
+): Promise<FlaggedEvent> {
+  const { data } = await http.post<FlaggedEvent>('/api/v1/logs/flagged', payload)
+  return data
+}
+
+export async function getFlaggedEvents(
+  params?: FlaggedEventSearchParams,
+): Promise<FlaggedEvent[]> {
+  const query = new URLSearchParams()
+  if (params) {
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== '') {
+        query.set(key, String(value))
+      }
+    }
+  }
+  const qs = query.toString()
+  const { data } = await http.get<FlaggedEvent[] | { items: FlaggedEvent[]; total: number }>(
+    `/api/v1/logs/flagged${qs ? `?${qs}` : ''}`,
+  )
+  // Handle both paginated ({ items }) and flat array responses
+  if (Array.isArray(data)) {
+    return data
+  }
+  return data.items ?? []
+}
+
+export async function updateFlagStatus(
+  ingestionHash: string,
+  status: FlagStatus,
+): Promise<FlaggedEvent> {
+  const { data } = await http.patch<FlaggedEvent>(
+    `/api/v1/logs/flagged/${encodeURIComponent(ingestionHash)}`,
+    { status },
+  )
+  return data
+}
+
+export async function unflagEvent(
+  ingestionHash: string,
+): Promise<void> {
+  await http.delete(
+    `/api/v1/logs/flagged/${encodeURIComponent(ingestionHash)}`,
+  )
+}
+
+export async function linkFlags(
+  fromHash: string,
+  toHash: string,
+): Promise<void> {
+  await http.post(
+    `/api/v1/logs/flagged/${encodeURIComponent(fromHash)}/link/${encodeURIComponent(toHash)}`,
+  )
 }

@@ -9,7 +9,7 @@ import {
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 import { TooltipProvider } from '#/components/ui/tooltip'
-import AppSidebar from '../components/sidebar/AppSidebar'
+import AppSidebar from '../components/sidebar/app-sidebar'
 
 import TanStackQueryDevtools from '../integrations/tanstack-query/devtools'
 
