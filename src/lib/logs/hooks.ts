@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query'
-import { searchLogs, getFlaggedEvents, flagEvent, updateFlagStatus, unflagEvent } from '#/lib/logs/api'
+import { searchLogs, getFlaggedEvents, flagEvent, updateFlagStatus, unflagEvent, getUniqueValues } from '#/lib/logs/api'
 import type { LogSearchParams, FlaggedEventSearchParams, FlagEventPayload, FlagStatus, FlaggedEventResponse } from '#/types'
 
 export function useLogSearch(params: LogSearchParams) {
@@ -8,6 +8,19 @@ export function useLogSearch(params: LogSearchParams) {
     queryFn: () => searchLogs(params),
     placeholderData: keepPreviousData,
     staleTime: 10_000,
+  })
+}
+
+// ── Unique Values (filter autocomplete) ─────────────────────────
+// Cache aggressively — values change slowly if at all
+export function useUniqueValues(field: string, q?: string) {
+  return useQuery({
+    queryKey: ['logs', 'unique-values', field, q ?? ''],
+    queryFn: () => getUniqueValues(field, q),
+    staleTime: 5 * 60 * 1000,   // 5 min — no refetch while user types
+    gcTime: 10 * 60 * 1000,     // keep in garbage-can for 10 min
+    retry: false,               // 400 errors won't resolve on retry
+    enabled: field.length > 0,  // don't fire without a field name
   })
 }
 

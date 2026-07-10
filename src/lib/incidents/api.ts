@@ -208,7 +208,11 @@ export async function verifyBatchIntegrity(batchId: string): Promise<import('#/t
 }
 
 export async function listReports(): Promise<import('#/types').ReportJob[]> {
-  const { data } = await http.get<import('#/types').ReportJob[]>('/api/v1/reports/list')
-  return data
+  const response = await http.get('/api/v1/reports/list')
+  const body = response.data
+  if (Array.isArray(body)) return body
+  if (body && Array.isArray(body.data)) return body.data
+  if (body && Array.isArray(body.reports)) return body.reports
+  return []
 }
 

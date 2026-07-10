@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react'
 import { RotateCcw, Search } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
+import { FilterAutocomplete } from '#/components/logs/filter-autocomplete'
 import type { LogSearchParams } from '#/types'
 
 interface FilterState {
@@ -34,9 +35,6 @@ const EMPTY_FILTERS: FilterState = {
   date_from: '',
   date_to: '',
 }
-
-// Source type and taxonomy values are sourced from the API search results.
-// These free-text inputs allow filtering by any value present in the backend.
 
 export function LogFilters({ onFilterChange, initialValues }: LogFiltersProps) {
   const [filters, setFilters] = useState<FilterState>(() => ({
@@ -94,76 +92,58 @@ export function LogFilters({ onFilterChange, initialValues }: LogFiltersProps) {
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
         {/* Source Type */}
-        <div className="space-y-1">
-          <label className="text-xs font-medium text-(--sea-ink-soft)">
-            Source Type
-          </label>
-          <Input
-            placeholder="e.g. windows_security, firewall"
-            value={filters.source_type}
-            onChange={(e) => updateField('source_type', e.target.value)}
-          />
-        </div>
+        <FilterAutocomplete
+          field="source_type"
+          label="Source Type"
+          placeholder="e.g. windows_security, firewall"
+          value={filters.source_type}
+          onChange={(v) => updateField('source_type', v)}
+        />
 
         {/* Event Taxonomy */}
-        <div className="space-y-1">
-          <label className="text-xs font-medium text-(--sea-ink-soft)">
-            Event Taxonomy
-          </label>
-          <Input
-            placeholder="e.g. authentication, system_event"
-            value={filters.event_taxonomy}
-            onChange={(e) => updateField('event_taxonomy', e.target.value)}
-          />
-        </div>
+        <FilterAutocomplete
+          field="event_taxonomy"
+          label="Event Taxonomy"
+          placeholder="e.g. authentication, system_event"
+          value={filters.event_taxonomy}
+          onChange={(v) => updateField('event_taxonomy', v)}
+        />
 
         {/* Action */}
-        <div className="space-y-1">
-          <label className="text-xs font-medium text-(--sea-ink-soft)">
-            Action
-          </label>
-          <Input
-            placeholder="e.g. login, allow"
-            value={filters.action}
-            onChange={(e) => updateField('action', e.target.value)}
-          />
-        </div>
+        <FilterAutocomplete
+          field="action"
+          label="Action"
+          placeholder="e.g. login, allow"
+          value={filters.action}
+          onChange={(v) => updateField('action', v)}
+        />
 
         {/* Hostname */}
-        <div className="space-y-1">
-          <label className="text-xs font-medium text-(--sea-ink-soft)">
-            Hostname
-          </label>
-          <Input
-            placeholder="Hostname..."
-            value={filters.hostname}
-            onChange={(e) => updateField('hostname', e.target.value)}
-          />
-        </div>
+        <FilterAutocomplete
+          field="hostname"
+          label="Hostname"
+          placeholder="Hostname..."
+          value={filters.hostname}
+          onChange={(v) => updateField('hostname', v)}
+        />
 
         {/* IP Address */}
-        <div className="space-y-1">
-          <label className="text-xs font-medium text-(--sea-ink-soft)">
-            IP Address
-          </label>
-          <Input
-            placeholder="192.168.1.1"
-            value={filters.source_ip}
-            onChange={(e) => updateField('source_ip', e.target.value)}
-          />
-        </div>
+        <FilterAutocomplete
+          field="source_ip"
+          label="IP Address"
+          placeholder="192.168.1.1"
+          value={filters.source_ip}
+          onChange={(v) => updateField('source_ip', v)}
+        />
 
         {/* User */}
-        <div className="space-y-1">
-          <label className="text-xs font-medium text-(--sea-ink-soft)">
-            User
-          </label>
-          <Input
-            placeholder="username"
-            value={filters.user_principal}
-            onChange={(e) => updateField('user_principal', e.target.value)}
-          />
-        </div>
+        <FilterAutocomplete
+          field="user_principal"
+          label="User"
+          placeholder="username"
+          value={filters.user_principal}
+          onChange={(v) => updateField('user_principal', v)}
+        />
 
         {/* Date From */}
         <div className="space-y-1">

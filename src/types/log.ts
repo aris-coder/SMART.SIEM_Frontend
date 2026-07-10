@@ -35,6 +35,10 @@ export interface LogSource {
   [key: string]: unknown
 }
 
+export interface UniqueValuesResponse {
+  values: string[]
+}
+
 export interface LogSearchResponse {
   total: number
   hits: LogEntry[]

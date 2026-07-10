@@ -7,6 +7,7 @@ import type {
   FlaggedEventSearchParams,
   FlagStatus,
   FlaggedEventResponse,
+  UniqueValuesResponse,
 } from '#/types'
 
 export async function searchLogs(
@@ -30,6 +31,20 @@ export async function searchLogs(
 
   const { data } = await http.get<LogSearchResponse>(url)
   return data
+}
+
+// ── Unique Values (filter autocomplete) ─────────────────────────
+
+export async function getUniqueValues(
+  field: string,
+  q?: string,
+): Promise<string[]> {
+  const query = new URLSearchParams({ field })
+  if (q) query.set('q', q)
+  const { data } = await http.get<UniqueValuesResponse>(
+    `/api/v1/logs/unique-values?${query}`,
+  )
+  return data.values
 }
 
 // ── Flagged Events ──────────────────────────────────────────────

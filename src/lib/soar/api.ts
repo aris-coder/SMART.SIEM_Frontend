@@ -53,8 +53,16 @@ export async function directTempBlock(
 export async function directCheckIp(
   ip: string,
 ): Promise<{ blocked: boolean; details?: string }> {
-  const { data } = await http.get(`/api/v1/soar/check-ip/${encodeURIComponent(ip)}`)
-  return data
+  const response = await http.get(`/api/v1/soar/check-ip/${encodeURIComponent(ip)}`)
+  const body = response.data
+  if (body?.blocked !== undefined) {
+    return { blocked: body.blocked, details: body.details || body.message }
+  }
+  // Handle wrapped response {code, status, data: {blocked, ...}}
+  if (body?.data?.blocked !== undefined) return body.data
+  // Handle nested in a "result" or "response" key
+  if (body?.result?.blocked !== undefined) return body.result
+  return { blocked: false, details: body?.message || 'Unknown response format' }
 }
 
 // Unblock IP
@@ -64,8 +72,8 @@ export async function unblockIp(payload: UnblockIpDto): Promise<void> {
 
 // List active firewall rules
 export async function listFirewallRules(): Promise<SoarRule[]> {
-  const { data } = await http.get<SoarRule[]>('/api/v1/soar/rules')
-  return data
+  const response = await http.get('/api/v1/soar/rules')
+  return extractArray<SoarRule>(response.data, ['rules', 'data'])
 }
 
 // Delete firewall rule by name
@@ -73,22 +81,63 @@ export async function deleteFirewallRule(name: string): Promise<void> {
   await http.delete(`/api/v1/soar/rule/${encodeURIComponent(name)}`)
 }
 
+// ── helpers ────────────────────────────────────────────────────────────
+
+/** Walk an unknown response body trying to extract an array of T */
+function extractArray<T>(body: unknown, extraKeys: string[] = []): T[] {
+  if (Array.isArray(body)) return body
+  if (body && typeof body === 'object') {
+    // Try well-known wrapper keys first
+    for (const key of ['data', 'response', 'result', ...extraKeys]) {
+      const val = (body as Record<string, unknown>)[key]
+      if (Array.isArray(val)) return val
+      if (val && typeof val === 'object') {
+        const nested = extractArray<T>(val)
+        if (nested.length > 0) return nested
+      }
+    }
+  }
+  return []
+}
+
 // Get firewall provider health status
 export async function getFirewallHealth(): Promise<{ healthy: boolean; status?: string }> {
-  const { data } = await http.get('/api/v1/soar/health')
-  return data
+  const response = await http.get('/api/v1/soar/health')
+  const body = response.data
+  if (body?.healthy !== undefined) {
+    return { healthy: body.healthy, status: body.status || body.message }
+  }
+  // Handle wrapped response {code, status, response_id, data: {healthy, status}}
+  if (body?.data?.healthy !== undefined) return body.data
+  // Handle nested {healthy} in the response
+  if (body?.healthy === undefined && body?.status === 'ok') {
+    return { healthy: true, status: body.message }
+  }
+  return { healthy: false }
 }
 
 // Get firewall provider detailed status
 export async function getFirewallStatus(): Promise<SoarStatus> {
-  const { data } = await http.get<SoarStatus>('/api/v1/soar/status')
-  return data
+  const response = await http.get('/api/v1/soar/status')
+  const body = response.data
+  // If already the right shape
+  if (body?.provider !== undefined) return body as SoarStatus
+  // Handle wrapped response {code, status, data: {provider, ...}}
+  if (body?.data?.provider !== undefined) return body.data as SoarStatus
+  return { provider: 'Unknown', rules_count: 0, healthy: false }
 }
 
 // List all playbooks execution pending analyst approval (CONFIRM mode)
 export async function getPendingExecutions(): Promise<SoarPendingExecution[]> {
-  const { data } = await http.get<SoarPendingExecution[]>('/api/v1/soar/pending')
-  return data
+  const response = await http.get('/api/v1/soar/pending')
+  let items = extractArray<any>(response.data, ['pending'])
+  if (items.length === 0) return []
+
+  // Normalize: backend pfSense may return items with `id` instead of `execution_id`
+  return items.map((item: any) => ({
+    ...item,
+    execution_id: item.execution_id ?? item.id ?? '',
+  }))
 }
 
 // Approve pending playbook execution
@@ -98,8 +147,8 @@ export async function approveExecution(executionId: string): Promise<void> {
 
 // List aliases from pfSense
 export async function listAliases(): Promise<SoarAlias[]> {
-  const { data } = await http.get<SoarAlias[]>('/api/v1/soar/aliases')
-  return data
+  const response = await http.get('/api/v1/soar/aliases')
+  return extractArray<SoarAlias>(response.data, ['aliases'])
 }
 
 // Create new IP alias on pfSense
@@ -114,10 +163,10 @@ export async function deleteAlias(id: string): Promise<void> {
 
 // List actions executed for an incident
 export async function listIncidentActions(incidentId: string): Promise<SoarAction[]> {
-  const { data } = await http.get<SoarAction[]>('/api/v1/soar/actions', {
+  const response = await http.get('/api/v1/soar/actions', {
     params: { incident_id: incidentId },
   })
-  return data
+  return extractArray<SoarAction>(response.data)
 }
 
 // Undo SOAR action
