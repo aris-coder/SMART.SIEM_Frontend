@@ -134,7 +134,7 @@ function RecentActivity() {
     staleTime: 5_000,
   })
 
-  // Flatten into a timeline
+  // Flatten into a timeline — skip null/undefined items and items without execution_id
   const timeline: Array<{
     id: string
     type: 'pending'
@@ -146,8 +146,9 @@ function RecentActivity() {
 
   for (let i = 0; i < pending.length; i++) {
     const p = pending[i]
+    if (!p || !p.execution_id) continue
     timeline.push({
-      id: `pending-${p.execution_id ?? i}`,
+      id: `pending-${p.execution_id}`,
       type: 'pending',
       label: p.playbook_name?.replace(/_/g, ' ') || 'Unknown',
       target: p.target,
@@ -721,7 +722,7 @@ function SoarPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {pending.map((p, idx) => {
+                    {pending.filter(Boolean).map((p, idx) => {
                       const pid = p.execution_id || `pending-${idx}`
                       return (
                       <tr key={pid} className="border-b border-(--line) last:border-0">

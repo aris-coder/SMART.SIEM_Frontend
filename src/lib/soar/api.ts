@@ -134,10 +134,13 @@ export async function getPendingExecutions(): Promise<SoarPendingExecution[]> {
   if (items.length === 0) return []
 
   // Normalize: backend pfSense may return items with `id` instead of `execution_id`
-  return items.map((item: any) => ({
-    ...item,
-    execution_id: item.execution_id ?? item.id ?? '',
-  }))
+  // Filter out null/undefined entries from the array
+  return items
+    .filter((item): item is NonNullable<typeof item> => item != null)
+    .map((item: any) => ({
+      ...item,
+      execution_id: item.execution_id ?? item.id ?? '',
+    }))
 }
 
 // Approve pending playbook execution
